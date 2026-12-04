@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}Red convolucional{% endblock %}
+{% block antetitulo %}Actividad 4 · Aprendizaje profundo{% endblock %}
+{% block encabezado %}Red neuronal convolucional{% endblock %}
+{% block acciones %}{{ ui.sello('cnn', m, viejas) }}{% if torch %}{{ ui.boton_tarea('cnn', 'Reentrenar' if m.cnn else 'Entrenar') }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set red = m.get('cnn') %}
+<section class="intro-actividad">
+  <p>
+    La empresa necesita leer los códigos postales escritos a mano en las guías. Una red convolucional
+    se entrena con las 60,000 imágenes de dígitos de <strong>MNIST</strong> y se evalúa con otras 10,000.
+    Las capas convolucionales detectan trazos; las lineales deciden de qué dígito se trata.
+  </p>
+</section>
+{% if not torch %}
+<div class="alerta ambar"><strong>PyTorch no está instalado en este entorno.</strong> Instala <code>torch</code> y <code>torchvision</code> (versión CPU) para entrenar la red y usar el lector de códigos postales.</div>
+{% endif %}
+
+{% if red %}
+<section class="kpis seis">
+  {{ ui.kpi("Exactitud en prueba", red.exactitud | porcentaje, "10,000 imágenes nuevas", "azul") }}
+  {{ ui.kpi("Errores", red.errores | entero, "de " ~ (red.prueba | entero) ~ " imágenes", "ambar") }}
+  {{ ui.kpi("Épocas", red.epocas, "lote de " ~ cfg.LOTE_ENTRENAMIENTO) }}
+  {{ ui.kpi("Parámetros", red.parametros | entero, "pesos entrenables") }}
+  {{ ui.kpi("Pérdida final", red.perdidas[-1] | decimal(4), "entropía cruzada") }}
+  {{ ui.kpi("Tiempo", (red.segundos_entrenamiento / 60) | decimal(1) ~ " min", "en " ~ red.dispositivo | upper) }}
+</section>
+{% endif %}
+
+<section class="tarjeta lector" id="lector">
+  <div class="bloque-titulo">
+    <h2>Lector de código postal</h2>
+    <p>Dibuja un dígito en cada casilla con el ratón o el dedo y pulsa <strong>Leer código</strong>. Cada trazo se recorta, se centra y se reduce a 28 × 28 píxeles como en MNIST.</p>
+  </div>
+  <div class="casillas" id="casillas">
+    {% for i in range(5) %}
+      <div class="casilla">
+        <canvas width="140" height="140" data-lienzo="{{ i }}" aria-label="Casilla {{ i + 1 }} del código postal"></canvas>
+        <div class="casilla-resultado" data-resultado="{{ i }}"></div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="lector-acciones">
+    <button type="button" class="boton primario" id="leer-codigo"{% if not (torch and red) %} disabled{% endif %}>Leer código</button>
+    <button type="button" class="boton secundario" id="limpiar-codigo">Limpiar</button>
+    <button type="button" class="boton fantasma" id="muestras-mnist"{% if not (torch and red) %} disabled{% endif %}>Probar con 5 imágenes de MNIST</button>
+  </div>
+  <div class="codigo-leido" id="codigo-leido" hidden>
+    <span>Código reconocido</span>
+    <strong id="codigo-texto">—</strong>
+    <small id="codigo-detalle"></small>
+  </div>
+  <p class="error-formulario" id="error-cnn" role="alert" hidden></p>
+  {% if torch and not red %}<p class="nota">Entrena la red para habilitar el lector.</p>{% endif %}
+</section>
+
+{% if red %}
+<section class="graficas">
+  {{ ui.grafica("entrenamiento_cnn.png", "Curva de entrenamiento", "Pérdida y exactitud por época.") }}
+  {{ ui.grafica("matriz_confusion_cnn.png", "Matriz de confusión", "Dígito real contra dígito reconocido.") }}
+  {{ ui.grafica("muestras_cnn.png", "Muestra de predicciones", "32 imágenes de prueba; en rojo, los errores.", ancha=True) }}
+</section>
+
+<section class="dos-columnas">
+  <article class="tarjeta">
+    <div class="bloque-titulo"><h2>Exactitud por dígito</h2><p>Qué tan bien reconoce cada número.</p></div>
+    <ul class="barras">
+      {% for valor in red.exactitud_por_digito %}
+        <li><span>Dígito {{ loop.index0 }}</span>
+          <span class="barra-pista"><span class="barra azul" data-pct="{{ ((valor - 0.9) / 0.1 * 100) | round(1) if valor > 0.9 else 0 }}"></span></span>
+          <b>{{ valor | porcentaje }}</b></li>
+      {% endfor %}
+    </ul>
+    <p class="nota">La escala de las barras empieza en 90 % para que se noten las diferencias.</p>
+    {% if red.confusiones_frecuentes %}
+    <h3 class="subtitulo">Confusiones más frecuentes</h3>
+    <ul class="confusiones">
+      {% for c in red.confusiones_frecuentes %}
+        <li><span class="digito">{{ c.real }}</span> leído como <span class="digito error">{{ c.predicho }}</span> <b>{{ c.veces }} veces</b></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </article>
+  <article class="tarjeta">
+    <div class="bloque-titulo"><h2>Arquitectura de la red</h2><p>La misma del programa original.</p></div>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th>Capa</th><th>Detalle</th><th>Salida</th><th class="num">Parámetros</th></tr></thead>
+        <tbody>
+        {% for capa, detalle, salida, parametros in capas %}
+          <tr><td><strong>{{ capa }}</strong></td><td>{{ detalle }}</td><td><code>{{ salida }}</code></td><td class="num">{{ parametros | entero if parametros else '—' }}</td></tr>
+        {% endfor %}
+          <tr class="fila-suave"><td colspan="3"><strong>Total</strong></td><td class="num"><strong>{{ red.parametros | entero }}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <dl class="ficha">
+      <div><dt>Optimizador</dt><dd>Adam · tasa {{ cfg.TASA_APRENDIZAJE }}</dd></div>
+      <div><dt>Función de pérdida</dt><dd>Entropía cruzada</dd></div>
+      <div><dt>Normalización</dt><dd>media {{ cfg.MEDIA_MNIST }} · desv. {{ cfg.DESVIACION_MNIST }}</dd></div>
+      <div><dt>Predicción individual del original</dt><dd>real {{ red.prediccion_individual.real }} → reconocido {{ red.prediccion_individual.predicho }}</dd></div>
+    </dl>
+  </article>
+</section>
+{% elif torch %}
+{{ ui.pendiente('cnn', 'La red aún no se entrena', 'Entrena la CNN con MNIST (' ~ cfg.EPOCAS_CNN ~ ' épocas) para ver sus métricas y usar el lector.') }}
+{% endif %}
+{% endblock %}

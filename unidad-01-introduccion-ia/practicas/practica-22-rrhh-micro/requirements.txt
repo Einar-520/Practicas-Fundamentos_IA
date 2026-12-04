@@ -1,0 +1,6 @@
+flask>=3.0
+pymongo[srv]>=4.6
+python-dotenv>=1.0
+# Solo para las pruebas automáticas (base de MongoDB en memoria) y los manuales en PDF
+mongomock>=4.1
+reportlab>=4.0

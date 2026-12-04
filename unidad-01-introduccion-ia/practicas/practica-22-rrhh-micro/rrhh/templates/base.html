@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · RRHH Micro</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% set secciones = [
+  ("panel.inicio", "Panel", "panel"),
+  ("empleados.lista", "Empleados", "empleados"),
+  ("asistencia.dia", "Asistencia", "asistencia"),
+  ("permisos.lista", "Permisos", "permisos"),
+  ("reportes.asistencia", "Reportes", "reportes"),
+] %}
+<header class="barra">
+  <div class="barra-interior">
+    <a class="marca" href="{{ url_for('panel.inicio') }}">
+      <img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="36" height="36">
+      <span><strong>RRHH Micro</strong><small>{{ cfg.DESCRIPCION }}</small></span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      {% for endpoint, texto, bp in secciones %}
+      <a href="{{ url_for(endpoint) }}" {% if request.blueprint == bp %}class="activo" aria-current="page"{% endif %}>{{ texto }}</a>
+      {% endfor %}
+    </nav>
+    <p class="fecha-hoy">{{ fecha_larga(hoy()) }}</p>
+  </div>
+</header>
+
+<main class="contenido">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% for categoria, mensaje in mensajes %}
+  <div class="aviso-flash {{ categoria }}" role="status">{{ mensaje }}</div>
+  {% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+
+<footer class="pie">
+  <span>RRHH Micro {{ cfg.VERSION }} · Flask y MongoDB Atlas</span>
+  <span>Práctica 22 · Fundamentos de Inteligencia Artificial</span>
+</footer>
+</body>
+</html>

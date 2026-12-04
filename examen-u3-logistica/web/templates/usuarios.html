@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}Usuarios{% endblock %}
+{% block antetitulo %}Módulo 06 · MongoDB Atlas{% endblock %}
+{% block encabezado %}Usuarios de la plataforma{% endblock %}
+{% block acciones %}{{ ui.sello('usuarios', m, viejas) }}{% endblock %}
+{% block contenido %}
+{% set u = m.get('usuarios') %}
+{% set completa = u and u.lote_total >= cfg.TOTAL_USUARIOS %}
+<section class="intro-actividad">
+  <p>
+    Los usuarios son los clientes que mandan paquetes con la empresa: particulares, PyMEs y
+    corporativos de 20 ciudades del país. El sistema genera {{ cfg.TOTAL_USUARIOS | entero }} usuarios
+    con la semilla {{ cfg.SEMILLA }} y los inserta en <strong>MongoDB Atlas</strong> en bloques de
+    {{ cfg.BLOQUE_USUARIOS | entero }} con <code>insert_many</code>. Un índice único sobre el folio impide
+    duplicados: si la carga se interrumpe, al repetirla solo entran los que faltan.
+  </p>
+  <div class="lanzador-linea">
+    {{ ui.boton_tarea("usuarios", "Verificar la carga" if completa else "Insertar " ~ (cfg.TOTAL_USUARIOS | entero) ~ " usuarios",
+                      "secundario" if completa else "primario", sin_configuracion) }}
+  </div>
+</section>
+
+{% if error_mongo %}
+<div class="alerta rojo"><strong>Sin conexión con MongoDB.</strong> {{ error_mongo }}</div>
+{% else %}
+<p class="conexion">Conectado a MongoDB Atlas · colección {{ cfg.BASE_MONGO }}.{{ cfg.COLECCION_USUARIOS }}</p>
+{% endif %}
+
+<ol class="carga-pasos" aria-label="Cómo se hace la carga">
+  <li><strong>Generar</strong>Cada usuario tiene su propia semilla: siempre los mismos datos.</li>
+  <li><strong>Indexar</strong>Folio y correo únicos; tipo + folio y lote para consultar rápido.</li>
+  <li><strong>Insertar en bloques</strong>{{ cfg.BLOQUE_USUARIOS | entero }} documentos por viaje con <code>insert_many</code>.</li>
+  <li><strong>Reanudar</strong>Atlas rechaza los folios repetidos (error 11000) y la carga sigue.</li>
+  <li><strong>Verificar</strong>Cuenta los usuarios del lote y resume con <code>aggregate</code>.</li>
+</ol>
+
+{% if u %}
+<section class="kpis">
+  {{ ui.kpi("Usuarios en Atlas", (consulta.coleccion_total if consulta else u.lote_total) | entero, u.base ~ "." ~ u.coleccion, "verde") }}
+  {{ ui.kpi("Tiempo de inserción", (u.segundos | decimal(1)) ~ " s" if u.segundos else "—",
+            (u.bloques ~ " bloques de " ~ (u.bloque | entero)) if u.bloques else "", "azul") }}
+  {{ ui.kpi("Velocidad", (u.docs_por_segundo | entero) ~ " docs/s" if u.docs_por_segundo else "—", "documentos por segundo") }}
+  {{ ui.kpi("Usuarios activos", u.activos | entero, ((u.activos / u.total * 100) | decimal(1)) ~ " % del total") }}
+  {{ ui.kpi("Espacio del clúster", (u.uso_mb_despues | decimal(1)) ~ " MB" if u.uso_mb_despues is not none else "—",
+            "de 512 MB del plan gratuito", "ambar") }}
+</section>
+
+<section class="dos-columnas">
+  <article class="tarjeta">
+    <div class="bloque-titulo">
+      <h2>Usuarios por tipo</h2>
+      <p>Proporción de cada tipo de cliente y sus envíos promedio al mes.</p>
+    </div>
+    <ul class="barras">
+      {% for t in u.por_tipo %}
+      <li><span>{{ t.tipo }}</span><span class="barra-pista"><span class="barra" data-pct="{{ t.usuarios / u.total * 100 }}"></span></span><b>{{ t.usuarios | entero }}</b></li>
+      {% endfor %}
+    </ul>
+    <div class="tabla-envoltura separada">
+      <table class="tabla">
+        <thead><tr><th>Tipo</th><th class="num">% del total</th><th class="num">Activos</th><th class="num">Envíos/mes</th></tr></thead>
+        <tbody>
+        {% for t in u.por_tipo %}
+          <tr><td>{{ t.tipo }}</td><td class="num">{{ (t.usuarios / u.total * 100) | decimal(1) }} %</td>
+              <td class="num">{{ (t.activos / t.usuarios * 100) | decimal(1) }} %</td><td class="num">{{ t.envios_promedio | decimal(1) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="tarjeta">
+    <div class="bloque-titulo">
+      <h2>Estados con más usuarios</h2>
+      <p>Los {{ u.por_estado | length }} primeros de {{ ciudades }}; calculado en el servidor con <code>$group</code>.</p>
+    </div>
+    {% set mayor = u.por_estado[0].usuarios if u.por_estado else 1 %}
+    <ul class="barras anchas">
+      {% for e in u.por_estado %}
+      <li><span>{{ e.estado }}</span><span class="barra-pista"><span class="barra azul" data-pct="{{ e.usuarios / mayor * 100 }}"></span></span><b>{{ e.usuarios | entero }}</b></li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+{% endif %}
+
+<section class="tarjeta" id="consulta">
+  <div class="bloque-titulo">
+    <h2>Consulta en Atlas</h2>
+    <p>
+      {% if consulta %}
+        {{ consulta.total | entero }} usuarios {{ 'coinciden con la búsqueda' if texto or tipo else 'en la colección' }} ·
+        {{ cfg.USUARIOS_POR_PAGINA }} por página, ordenados por folio.
+      {% else %}La consulta aparecerá cuando haya conexión con MongoDB.{% endif %}
+    </p>
+  </div>
+  <form class="filtros" method="get" action="{{ url_for('web.usuarios_pagina', _anchor='consulta') }}">
+    <label>Buscar
+      <input type="search" name="q" value="{{ texto }}" maxlength="80"
+             placeholder="Nombre, correo, ciudad, empresa o folio (USR-000123)">
+    </label>
+    <label>Tipo
+      <select name="tipo">
+        <option value="">Todos</option>
+        {% for t in tipos %}<option value="{{ t }}"{{ ' selected' if t == tipo }}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="boton primario">Buscar</button>
+    {% if texto or tipo %}<a class="boton secundario" href="{{ url_for('web.usuarios_pagina', _anchor='consulta') }}">Limpiar</a>{% endif %}
+  </form>
+
+  {% if consulta %}
+  {% set colores = {"Particular": "gris", "PyME": "azul", "Corporativo": "verde"} %}
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th>Folio</th><th>Usuario</th><th>Contacto</th><th>Ciudad</th><th>Tipo</th>
+                 <th class="num">Envíos/mes</th><th>Registro</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for x in consulta.usuarios %}
+        <tr>
+          <td><span class="folio">{{ x.folio }}</span></td>
+          <td class="usuario"><span class="usuario-nombre">{{ x.nombre }}</span>{% if x.empresa %}<span class="usuario-empresa">{{ x.empresa }}</span>{% endif %}</td>
+          <td>{{ x.correo }}<small class="bloque-texto sin-corte">{{ x.telefono | telefono }}</small></td>
+          <td>{{ x.ciudad }}<small class="bloque-texto">{{ x.estado }}</small></td>
+          <td><span class="insignia {{ colores.get(x.tipo, 'gris') }}">{{ x.tipo }}</span></td>
+          <td class="num">{{ x.envios_mes | entero }}</td>
+          <td class="sin-corte">{{ x.fecha_registro | dia }}</td>
+          <td><span class="insignia {{ 'verde' if x.activo else 'rojo' }}">{{ 'Activo' if x.activo else 'Inactivo' }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8">{{ 'Ningún usuario coincide con la búsqueda.' if texto or tipo else 'La colección está vacía: pulsa «Insertar usuarios».' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if consulta.total %}
+  <div class="paginacion">
+    <span>Usuarios {{ consulta.desde | entero }}–{{ consulta.hasta | entero }} de {{ consulta.total | entero }}</span>
+    <nav aria-label="Páginas">
+      {% if consulta.pagina > 1 %}<a href="{{ url_for('web.usuarios_pagina', pagina=consulta.pagina - 1, q=texto or None, tipo=tipo or None, _anchor='consulta') }}" aria-label="Página anterior">‹</a>{% endif %}
+      {% for numero in numeros %}
+        {% if numero is none %}<span class="hueco">…</span>
+        {% elif numero == consulta.pagina %}<span class="actual" aria-current="page">{{ numero | entero }}</span>
+        {% else %}<a href="{{ url_for('web.usuarios_pagina', pagina=numero, q=texto or None, tipo=tipo or None, _anchor='consulta') }}">{{ numero | entero }}</a>{% endif %}
+      {% endfor %}
+      {% if consulta.pagina < consulta.paginas %}<a href="{{ url_for('web.usuarios_pagina', pagina=consulta.pagina + 1, q=texto or None, tipo=tipo or None, _anchor='consulta') }}" aria-label="Página siguiente">›</a>{% endif %}
+    </nav>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if ejemplo_json %}
+<section class="tarjeta">
+  <div class="bloque-titulo">
+    <h2>Documento de ejemplo</h2>
+    <p>Así se guarda cada usuario en la colección (MongoDB agrega además su <code>_id</code>).</p>
+  </div>
+  <pre class="muestra-doc">{{ ejemplo_json }}</pre>
+</section>
+{% endif %}
+{% endblock %}

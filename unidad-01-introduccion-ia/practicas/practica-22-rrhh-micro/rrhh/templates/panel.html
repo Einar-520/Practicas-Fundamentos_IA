@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, barra, anillo, insignia, icono, persona with context %}
+{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+{% set r = d.resumen %}
+<section class="encabezado">
+  <div>
+    <p class="antetitulo">Panel general</p>
+    <h1>Hoy en tu empresa</h1>
+    <p class="sub">{{ fecha_larga(fecha)|capitalize }} · {{ r.activos|numero }} empleados activos en {{ d.departamentos|length }} departamentos.</p>
+  </div>
+  <div class="acciones">
+    <a class="boton secundario" href="{{ url_for('asistencia.dia') }}">{{ icono("reloj") }} Tomar asistencia</a>
+    <a class="boton" href="{{ url_for('empleados.nuevo') }}">{{ icono("mas") }} Nuevo empleado</a>
+  </div>
+</section>
+
+<section class="kpis">
+  <article class="kpi">
+    <span class="kpi-icono tono-0">{{ icono("personas") }}</span>
+    <p class="etiqueta">Empleados activos</p>
+    <p class="valor">{{ r.activos|numero }}</p>
+    <p class="detalle">de {{ r.total|numero }} registrados · {{ r.bajas|numero }} bajas</p>
+  </article>
+  <article class="kpi">
+    <span class="kpi-icono tono-3">{{ icono("reloj") }}</span>
+    <p class="etiqueta">Asistencia de hoy</p>
+    <p class="valor">{{ d.dia.registros|numero }}</p>
+    <p class="detalle">{{ d.dia.retardos|numero }} con retardo · {{ d.dia.completas|numero }} jornadas completas</p>
+  </article>
+  <article class="kpi">
+    <span class="kpi-icono tono-1">{{ icono("calendario") }}</span>
+    <p class="etiqueta">Permisos pendientes</p>
+    <p class="valor">{{ d.conteos.Pendiente|numero }}</p>
+    <p class="detalle">{{ d.ausentes|length }} ausencia{{ "s" if d.ausentes|length != 1 }} aprobada{{ "s" if d.ausentes|length != 1 }} para hoy</p>
+  </article>
+  <article class="kpi">
+    <span class="kpi-icono tono-4">{{ icono("dinero") }}</span>
+    <p class="etiqueta">Nómina mensual</p>
+    <p class="valor" title="{{ r.nomina|moneda }}">{{ r.nomina|moneda_compacta }}</p>
+    <p class="detalle">Quincena {{ r.quincenal|moneda_compacta }} · promedio {{ r.promedio|moneda }}</p>
+  </article>
+</section>
+
+<section class="rejilla dos-uno">
+  <article class="tarjeta">
+    <header class="tarjeta-cabeza">
+      <div><h2>Plantilla por departamento</h2><p class="nota">Empleados activos y nómina mensual de cada área.</p></div>
+      <a class="enlace" href="{{ url_for('reportes.nomina') }}">Ver nómina →</a>
+    </header>
+    <ul class="grafica-barras">
+      {% for dpto in d.departamentos %}
+      <li>
+        <span class="barra-etiqueta"><span class="punto {{ dpto.departamento|tono }}"></span>{{ dpto.departamento }}</span>
+        {{ barra(dpto.pct, dpto.departamento|tono) }}
+        <span class="barra-valor"><strong>{{ dpto.activos|numero }}</strong><small>{{ dpto.nomina|moneda_compacta }} al mes</small></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="tarjeta">
+    <header class="tarjeta-cabeza">
+      <div><h2>Asistencia de hoy</h2><p class="nota">Tolerancia de {{ cfg.TOLERANCIA_MIN }} minutos sobre el inicio del turno.</p></div>
+    </header>
+    {% set sin_registro = [d.esperados - d.dia.registros, 0]|max %}
+    <div class="anillo-envoltura">
+      {{ anillo([(d.dia.puntuales, "ok"), (d.dia.retardos, "aviso")],
+                (100 * d.dia.puntuales / d.dia.registros)|round|int ~ " %" if d.dia.registros else "—", "puntualidad") }}
+      <ul class="leyenda">
+        <li><span class="punto ok"></span>Puntuales <strong>{{ d.dia.puntuales|numero }}</strong></li>
+        <li><span class="punto aviso"></span>Con retardo <strong>{{ d.dia.retardos|numero }}</strong></li>
+        <li class="separada"><span class="punto hueco"></span>Sin registro <strong>{{ sin_registro|numero }}</strong></li>
+        <li><span class="punto hueco info"></span>Con permiso <strong>{{ d.ausentes|length }}</strong></li>
+      </ul>
+    </div>
+    {% if not d.laborable %}<p class="nota centro">Hoy no es día laboral: la asistencia es opcional.</p>{% endif %}
+  </article>
+</section>
+
+<section class="rejilla dos">
+  <article class="tarjeta">
+    <header class="tarjeta-cabeza">
+      <div><h2>Antigüedad de la plantilla</h2><p class="nota">Empleados activos por años de servicio.</p></div>
+    </header>
+    <svg class="columnas" viewBox="0 0 520 200" role="img" aria-label="Empleados activos por antigüedad">
+      <line class="eje" x1="10" y1="160" x2="510" y2="160"/>
+      {% for t in d.tramos %}
+      {% set alto = t.pct * 1.25 %}
+      {% set x = 22 + loop.index0 * 100 %}
+      <rect class="columna c{{ loop.index0 }}" x="{{ x }}" y="{{ 160 - alto }}" width="76" height="{{ alto }}" rx="6"/>
+      <text class="columna-valor" x="{{ x + 38 }}" y="{{ 152 - alto }}">{{ t.n|numero }}</text>
+      <text class="columna-etiqueta" x="{{ x + 38 }}" y="182">{{ t.tramo }}</text>
+      {% endfor %}
+    </svg>
+  </article>
+
+  <article class="tarjeta">
+    <header class="tarjeta-cabeza">
+      <div><h2>Solicitudes por atender</h2><p class="nota">Las más antiguas primero.</p></div>
+      <a class="enlace" href="{{ url_for('permisos.lista', estado='Pendiente') }}">Ver todas →</a>
+    </header>
+    {% if d.pendientes %}
+    <ul class="lista-simple">
+      {% for s in d.pendientes %}
+      <li>
+        {{ persona({"nombre": s.nombre, "departamento": s.departamento, "_id": s.empleado_id}, true, s.tipo ~ " · " ~ s.dias ~ " día" ~ ("s" if s.dias != 1 else "") ~ " hábil" ~ ("es" if s.dias != 1 else "")) }}
+        <span class="lista-fecha">{{ s.inicio|periodo(s.fin) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="vacio">No hay solicitudes pendientes.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

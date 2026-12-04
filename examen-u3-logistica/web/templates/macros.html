@@ -1,0 +1,53 @@
+{% macro kpi(etiqueta, valor, nota="", tono="") -%}
+<div class="kpi {{ tono }}">
+  <span class="kpi-etiqueta">{{ etiqueta }}</span>
+  <strong class="kpi-valor">{{ valor }}</strong>
+  {% if nota %}<span class="kpi-nota">{{ nota }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro grafica(nombre, titulo, descripcion="", ancha=False) -%}
+{% set url = imagen(nombre) %}
+<figure class="grafica{{ ' ancha' if ancha }}">
+  <figcaption><strong>{{ titulo }}</strong>{% if descripcion %}<span>{{ descripcion }}</span>{% endif %}</figcaption>
+  {% if url %}
+    <a href="{{ url }}" target="_blank" rel="noopener" title="Abrir en tamaño completo"><img src="{{ url }}" alt="{{ titulo }}" loading="lazy"></a>
+  {% else %}
+    <div class="grafica-vacia">Esta gráfica aparecerá al ejecutar la actividad.</div>
+  {% endif %}
+</figure>
+{%- endmacro %}
+
+{% macro boton_tarea(actividad, texto="Volver a ejecutar", clase="secundario", deshabilitado=False) -%}
+<button type="button" class="boton {{ clase }}" data-tarea="{{ actividad }}"{% if deshabilitado %} disabled{% endif %}>
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>{{ texto }}
+</button>
+{%- endmacro %}
+
+{% macro pendiente(actividad, titulo, mensaje, deshabilitado=False) -%}
+<section class="vacio">
+  <div class="vacio-icono" aria-hidden="true">
+    <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M24 14v12l7 4"/></svg>
+  </div>
+  <h2>{{ titulo }}</h2>
+  <p>{{ mensaje }}</p>
+  {{ boton_tarea(actividad, "Ejecutar ahora", "primario", deshabilitado) }}
+</section>
+{%- endmacro %}
+
+{% macro sello(seccion, m, viejas) -%}
+{% if seccion in m %}
+  <span class="sello{{ ' viejo' if seccion in viejas }}">
+    {% if seccion in viejas %}Desactualizado · {% endif %}Actualizado {{ m[seccion].actualizado | fecha }}
+  </span>
+{% endif %}
+{%- endmacro %}
+
+{% macro aviso_viejo(seccion, viejas) -%}
+{% if seccion in viejas %}
+<div class="alerta ambar">
+  <strong>Resultados anteriores a los datos actuales.</strong>
+  Los envíos se generaron después de este entrenamiento; vuelve a ejecutar la actividad para que coincidan.
+</div>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block titulo %}Panel{% endblock %} · {{ cfg.MARCA }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='marca.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body data-pagina="{{ endpoint }}">
+{% set menu = [
+  ("web.panel", "Panel general", "", None),
+  ("web.datos", "Generación de datos", "01", "datos"),
+  ("web.random_forest", "Random Forest", "02", "random_forest"),
+  ("web.kmeans", "K-Means", "03", "kmeans"),
+  ("web.cnn", "Red convolucional", "04", "cnn"),
+  ("web.verificacion", "Verificación", "05", "verificacion"),
+  ("web.usuarios_pagina", "Usuarios · Atlas", "06", "usuarios"),
+  ("web.documentacion", "Documentación", "", None),
+] %}
+<div class="marco">
+  <aside class="lateral">
+    <a class="marca" href="{{ url_for('web.panel') }}">
+      <img src="{{ url_for('static', filename='marca.svg') }}" alt="" width="40" height="40">
+      <span><strong>{{ cfg.MARCA }}</strong><small>{{ cfg.SISTEMA }}</small></span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      {% for ruta, texto, numero, clave in menu %}
+        <a href="{{ url_for(ruta) }}" class="{{ 'activo' if endpoint == ruta }}"{% if endpoint == ruta %} aria-current="page"{% endif %}>
+          <span class="menu-num">{{ numero or '•' }}</span>
+          <span class="menu-texto">{{ texto }}</span>
+          {% if clave and estado is defined %}{% set listo = estado[clave].completa if clave in estado else (m is defined and clave in m) %}<span class="punto {{ 'listo' if listo else 'pendiente' }}" title="{{ 'Completa' if listo else 'Pendiente' }}"></span>{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="lateral-pie">
+      <span>{{ cfg.EMPRESA }}</span>
+      <span>Fundamentos de IA · Unidad 3</span>
+    </div>
+  </aside>
+
+  <div class="principal">
+    <header class="cabecera">
+      <div>
+        <p class="antetitulo">{% block antetitulo %}{{ cfg.EMPRESA }}{% endblock %}</p>
+        <h1>{% block encabezado %}Panel general{% endblock %}</h1>
+      </div>
+      <div class="cabecera-acciones">{% block acciones %}{% endblock %}</div>
+    </header>
+    <main class="contenido">
+      {% block contenido %}{% endblock %}
+    </main>
+    <footer class="pie">
+      <span>{{ cfg.SISTEMA }} · {{ cfg.EMPRESA }}</span>
+      <span>Flask · scikit-learn · PyTorch · MongoDB · {{ anio }}</span>
+    </footer>
+  </div>
+</div>
+
+<section class="consola" id="consola" hidden aria-live="polite">
+  <header>
+    <span class="consola-estado" id="consola-estado">En curso</span>
+    <strong id="consola-titulo">Tarea</strong>
+    <span class="consola-tiempo" id="consola-tiempo"></span>
+    <button type="button" class="consola-cerrar" id="consola-cerrar" aria-label="Ocultar bitácora">×</button>
+  </header>
+  <pre id="consola-registro"></pre>
+  <footer id="consola-pie"></footer>
+</section>
+<div class="aviso-flotante" id="aviso" role="status" hidden></div>
+</body>
+</html>

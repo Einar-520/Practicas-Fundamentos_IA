@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}Generación de datos{% endblock %}
+{% block antetitulo %}Actividad 1 · Preparación{% endblock %}
+{% block encabezado %}Generación de datos{% endblock %}
+{% block acciones %}{{ ui.sello('datos', m, viejas) }}{% endblock %}
+{% block contenido %}
+{% set d = m.get('datos') %}
+<section class="intro-actividad">
+  <p>
+    Se simulan los envíos de la empresa con cinco variables aleatorias. Una puntuación lineal
+    combina esas variables, la función <strong>sigmoide</strong> la convierte en probabilidad de
+    retraso y un sorteo decide si cada envío llegó tarde. Con la semilla {{ cfg.SEMILLA }} se obtienen
+    exactamente los mismos datos que con el programa original.
+  </p>
+  <form class="lanzador-linea" data-tarea-form="datos">
+    <label>Envíos
+      <input type="number" name="envios" min="{{ cfg.MINIMO_ENVIOS }}" max="{{ cfg.MAXIMO_ENVIOS }}" step="1000" value="{{ d.total if d else cfg.TOTAL_ENVIOS }}" required>
+    </label>
+    <button type="submit" class="boton primario">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>{{ 'Regenerar datos' if d else 'Generar datos' }}
+    </button>
+  </form>
+</section>
+
+<section class="tarjeta formula">
+  <div class="bloque-titulo">
+    <h2>Regla de generación</h2>
+    <p>La misma del programa original; solo cambia el orden de presentación.</p>
+  </div>
+  <p class="ecuacion">
+    puntuación = −3.8 + 0.85·(d/100) + 0.32·(t − 5) + 0.55·(p − 2) + 0.08·((w − 20)/5) + 0.18·(k − 2)
+  </p>
+  <p class="ecuacion pequena">P(retraso) = 1 / (1 + e<sup>−puntuación</sup>) &nbsp;·&nbsp; retraso = 1 si un número aleatorio U(0, 1) &lt; P(retraso)</p>
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th>Símbolo</th><th>Variable</th><th>Columna</th><th>Rango generado</th><th class="num">Coeficiente</th><th>Efecto</th></tr></thead>
+      <tbody>
+      {% set simbolos = {"distancia_km": "d", "trafico": "t", "preparacion_horas": "p", "peso_kg": "w", "paquetes": "k"} %}
+      {% for variable, (coef, centro, escala) in cfg.COEFICIENTES.items() %}
+        {% set nombre, unidad, descripcion = cfg.DESCRIPCION_VARIABLES[variable] %}
+        {% set minimo, maximo, es_entero = cfg.RANGOS[variable] %}
+        <tr>
+          <td><span class="simbolo">{{ simbolos[variable] }}</span></td>
+          <td><strong>{{ nombre }}</strong><small class="bloque-texto">{{ descripcion }}</small></td>
+          <td><code>{{ variable }}</code></td>
+          <td>{{ 'enteros' if es_entero else 'uniforme' }} {{ minimo | decimal(1) if not es_entero else minimo }} – {{ maximo | decimal(0) if not es_entero else maximo }} {{ unidad }}</td>
+          <td class="num">{{ coef }}</td>
+          <td>Más {{ nombre | lower }} ⇒ más riesgo</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if d %}
+<section class="kpis cuatro">
+  {{ ui.kpi("Envíos generados", d.total | entero, d.columnas | length ~ " columnas") }}
+  {{ ui.kpi("Con retraso", d.distribucion['1'] | entero, (d.porcentaje_retrasos | decimal(2)) ~ " % del total", "ambar") }}
+  {{ ui.kpi("A tiempo", d.distribucion['0'] | entero, ((100 - d.porcentaje_retrasos) | decimal(2)) ~ " % del total", "verde") }}
+  {{ ui.kpi("Valores nulos", d.nulos | entero, "en todo el conjunto") }}
+  {{ ui.kpi("Probabilidad media", d.probabilidad_media | porcentaje, "según la sigmoide") }}
+  {{ ui.kpi("Memoria en pandas", (d.memoria_mb | decimal(1)) ~ " MB", "DataFrame completo") }}
+  {{ ui.kpi("Archivo CSV", (d.tamano_csv_mb | decimal(1)) ~ " MB", d.archivo) }}
+  {{ ui.kpi("Tiempo", (d.segundos_total | decimal(1)) ~ " s", "generar, guardar y graficar") }}
+</section>
+
+<div class="alerta azul">
+  <strong>¿Por qué hay tantos retrasos?</strong>
+  La distancia se sortea entre 1 y 1,500 km y pesa 0.85 por cada 100 km: un envío promedio (750 km)
+  ya suma 6.4 puntos, lo que lleva la probabilidad cerca de 1. Por eso los modelos se evalúan con
+  AUC, precisión y recall además de la exactitud.
+</div>
+
+<section class="graficas">
+  {{ ui.grafica("distribucion_retrasos.png", "Distribución de la variable objetivo", "Cantidad de envíos a tiempo y con retraso.") }}
+  {{ ui.grafica("distribuciones_variables.png", "Distribución de las variables", "Histogramas de una muestra de 100,000 envíos y % de retraso por distancia.", ancha=True) }}
+</section>
+
+<section class="tarjeta">
+  <div class="bloque-titulo"><h2>Estadísticas descriptivas</h2><p>Equivalente a <code>datos.describe()</code> del original.</p></div>
+  <div class="tabla-envoltura">
+    <table class="tabla numerica">
+      <thead><tr><th>Columna</th><th>Tipo</th><th class="num">Media</th><th class="num">Desv. est.</th><th class="num">Mín.</th><th class="num">25 %</th><th class="num">Mediana</th><th class="num">75 %</th><th class="num">Máx.</th></tr></thead>
+      <tbody>
+      {% for columna, fila in d.describe.items() %}
+        <tr>
+          <td><code>{{ columna }}</code></td><td>{{ d.tipos[columna] }}</td>
+          <td class="num">{{ fila['mean'] | decimal(3) }}</td><td class="num">{{ fila['std'] | decimal(3) }}</td>
+          <td class="num">{{ fila['min'] | decimal(2) }}</td><td class="num">{{ fila['25%'] | decimal(2) }}</td>
+          <td class="num">{{ fila['50%'] | decimal(2) }}</td><td class="num">{{ fila['75%'] | decimal(2) }}</td>
+          <td class="num">{{ fila['max'] | decimal(2) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <div class="bloque-titulo"><h2>Primeros 10 registros</h2><p>Equivalente a <code>datos.head(10)</code>.</p></div>
+  <div class="tabla-envoltura">
+    <table class="tabla numerica">
+      <thead><tr><th>#</th>{% for c in d.columnas %}<th class="num">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for fila in d.primeros %}
+        <tr><td>{{ loop.index0 }}</td>
+        {% for c in d.columnas %}
+          <td class="num">{% if c == 'retraso' %}<span class="insignia {{ 'rojo' if fila[c] else 'verde' }}">{{ 'Sí' if fila[c] else 'No' }}</span>{% else %}{{ fila[c] }}{% endif %}</td>
+        {% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+{{ ui.pendiente('datos', 'Todavía no hay envíos generados', 'Genera el conjunto de datos para habilitar el resto de las actividades.') }}
+{% endif %}
+{% endblock %}

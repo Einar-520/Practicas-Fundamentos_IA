@@ -1,0 +1,95 @@
+{# Piezas reutilizables de la interfaz. Las gráficas son SVG generado en el servidor:
+   no usan JavaScript ni estilos en línea, así respetan la política de seguridad (CSP). #}
+
+{% macro avatar(nombre, departamento, clase="") -%}
+<span class="avatar {{ departamento|tono }} {{ clase }}" aria-hidden="true">{{ nombre|iniciales }}</span>
+{%- endmacro %}
+
+{% macro persona(e, enlace=true, detalle=none) -%}
+<div class="persona">
+  {{ avatar(e.nombre, e.departamento) }}
+  <div>
+    {% if enlace and e._id %}<a class="persona-nombre" href="{{ url_for('empleados.ficha', empleado_id=e._id) }}">{{ e.nombre }}</a>
+    {% else %}<span class="persona-nombre">{{ e.nombre }}</span>{% endif %}
+    <small>{{ detalle if detalle is not none else e.puesto }}</small>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro insignia(texto, clase="neutra") -%}
+<span class="insignia {{ clase }}">{{ texto }}</span>
+{%- endmacro %}
+
+{% macro estado_permiso(estado) -%}
+{{ insignia(estado, {"Pendiente": "aviso", "Aprobado": "ok", "Rechazado": "error"}.get(estado, "neutra")) }}
+{%- endmacro %}
+
+{% macro barra(pct, clase="") -%}
+<svg class="barra-svg" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+  <rect class="pista" width="100" height="10"/>
+  <rect class="relleno {{ clase }}" width="{{ [pct, 0]|max }}" height="10"/>
+</svg>
+{%- endmacro %}
+
+{% macro anillo(partes, centro, leyenda) -%}
+{# partes: [(valor, clase)]; dibuja un anillo con stroke-dasharray sobre una circunferencia de 100 #}
+{% set total = partes|sum(attribute=0) %}
+<svg class="anillo" viewBox="0 0 42 42" role="img" aria-label="{{ leyenda }}">
+  <circle class="anillo-pista" cx="21" cy="21" r="15.915" />
+  {% set ns = namespace(acumulado=0) %}
+  {% for valor, clase in partes %}{% if total and valor %}
+  {% set largo = 100 * valor / total %}
+  <circle class="anillo-tramo {{ clase }}" cx="21" cy="21" r="15.915" stroke-dasharray="{{ '%.3f'|format(largo) }} {{ '%.3f'|format(100 - largo) }}" stroke-dashoffset="{{ '%.3f'|format(25 - ns.acumulado) }}" />
+  {% set ns.acumulado = ns.acumulado + largo %}
+  {% endif %}{% endfor %}
+  <text x="21" y="21.5" class="anillo-centro">{{ centro }}</text>
+  <text x="21" y="27" class="anillo-leyenda">{{ leyenda }}</text>
+</svg>
+{%- endmacro %}
+
+{% macro paginacion(r, endpoint, ancla="") -%}
+{% if r.total %}
+<nav class="paginacion" aria-label="Páginas">
+  <span class="rango">{{ r.desde|numero }}–{{ r.hasta|numero }} de {{ r.total|numero }}</span>
+  {% if r.paginas > 1 %}
+  {% set args = request.args.to_dict() %}
+  <div class="paginas">
+    {% if r.pagina > 1 %}<a href="{{ url_for(endpoint, **dict(args, pagina=r.pagina - 1)) }}{{ ancla }}" aria-label="Página anterior">‹</a>{% endif %}
+    {% for n in r.numeros %}
+      {% if n is none %}<span class="salto">…</span>
+      {% elif n == r.pagina %}<span class="actual" aria-current="page">{{ n|numero }}</span>
+      {% else %}<a href="{{ url_for(endpoint, **dict(args, pagina=n)) }}{{ ancla }}">{{ n|numero }}</a>{% endif %}
+    {% endfor %}
+    {% if r.pagina < r.paginas %}<a href="{{ url_for(endpoint, **dict(args, pagina=r.pagina + 1)) }}{{ ancla }}" aria-label="Página siguiente">›</a>{% endif %}
+  </div>
+  {% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro opciones(valores, actual, vacia=none) -%}
+{% if vacia is not none %}<option value="">{{ vacia }}</option>{% endif %}
+{% for v in valores %}<option value="{{ v }}" {{ "selected" if v == actual }}>{{ v }}</option>{% endfor %}
+{%- endmacro %}
+
+{% macro error(errores, campo) -%}
+{% if errores.get(campo) %}<p class="error-campo" id="error-{{ campo }}">{{ errores[campo] }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro icono(nombre) -%}
+<svg class="icono" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+{% if nombre == "personas" %}<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.4 4.4 1.1 5 4.3"/>
+{% elif nombre == "reloj" %}<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+{% elif nombre == "calendario" %}<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>
+{% elif nombre == "dinero" %}<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>
+{% elif nombre == "descarga" %}<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>
+{% elif nombre == "mas" %}<path d="M12 5v14M5 12h14"/>
+{% elif nombre == "base" %}<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>
+{% elif nombre == "buscar" %}<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>
+{% endif %}
+</svg>
+{%- endmacro %}

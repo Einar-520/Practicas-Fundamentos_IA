@@ -1,0 +1,25 @@
+# Sistema Inteligente de Distribución (Unidad 3)
+Flask>=3.1,<4
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.8
+seaborn>=0.13
+joblib>=1.4
+Pillow>=10
+
+# Actividad 4 (CNN). Versión solo CPU, más ligera (~200 MB):
+#   python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Sin PyTorch el sistema funciona y omite la Actividad 4.
+torch>=2.2
+torchvision>=0.17
+
+# Módulo de usuarios: 100,000 usuarios en MongoDB Atlas
+pymongo[srv]>=4.6
+python-dotenv>=1.0
+
+# Manuales en PDF (docs/generar_manuales.py)
+reportlab>=4
+
+# Pruebas del módulo de usuarios sin tocar Atlas (opcional)
+mongomock>=4.1

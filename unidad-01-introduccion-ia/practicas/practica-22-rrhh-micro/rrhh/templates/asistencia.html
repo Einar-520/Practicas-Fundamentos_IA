@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import persona, insignia, paginacion, opciones, icono, csrf with context %}
+{% block titulo %}Asistencia{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <div>
+    <p class="antetitulo">Control de asistencia</p>
+    <h1>{{ fecha_larga(fecha)|capitalize }}</h1>
+    <p class="sub">Registra la entrada y la salida de cada empleado. Hay retardo cuando la entrada pasa de {{ cfg.TOLERANCIA_MIN }} minutos después del inicio de su turno.</p>
+  </div>
+  <div class="acciones">
+    <a class="boton secundario" href="{{ url_for('reportes.asistencia') }}">Reporte por periodo</a>
+  </div>
+</section>
+
+<section class="resumen-dia">
+  <div><span class="cifra">{{ resumen.registros|numero }}</span><span>registraron entrada</span></div>
+  <div><span class="cifra ok">{{ resumen.puntuales|numero }}</span><span>a tiempo</span></div>
+  <div><span class="cifra aviso">{{ resumen.retardos|numero }}</span><span>con retardo</span></div>
+  <div><span class="cifra info">{{ resumen.en_turno|numero }}</span><span>siguen en turno</span></div>
+  <div><span class="cifra">{{ resumen.completas|numero }}</span><span>jornadas completas</span></div>
+  <div><span class="cifra tenue">{{ [activos - resumen.registros, 0]|max|numero }}</span><span>sin registro</span></div>
+</section>
+
+<form class="filtros tarjeta" method="get" role="search">
+  <label class="campo crece">
+    <span>Buscar empleado</span>
+    <input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="Nombre o puesto" autocomplete="off">
+  </label>
+  <label class="campo">
+    <span>Departamento</span>
+    <select name="departamento" data-autoenviar>{{ opciones(cfg.DEPARTAMENTOS, departamento, "Todos") }}</select>
+  </label>
+  <div class="filtros-botones">
+    <button class="boton">{{ icono("buscar") }} Buscar</button>
+    {% if q or departamento %}<a class="boton secundario" href="{{ url_for('asistencia.dia') }}">Limpiar</a>{% endif %}
+  </div>
+</form>
+
+<section class="tarjeta sin-relleno">
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th>Empleado</th><th>Turno</th><th>Entrada</th><th>Salida</th><th>Tiempo</th><th>Estado</th><th class="acciones-col">Registrar</th></tr></thead>
+      <tbody>
+      {% for f in r.elementos %}
+        <tr>
+          <td>{{ persona(f.e, true, f.e.departamento ~ " · " ~ f.e.puesto) }}</td>
+          <td>{{ f.turno[0] }}<small class="bloque">{{ f.turno[1].strftime("%H:%M") }}–{{ f.turno[2].strftime("%H:%M") }}</small></td>
+          <td class="hora">{{ f.a.entrada if f.a else "—" }}</td>
+          <td class="hora">{{ (f.a.salida or "—") if f.a else "—" }}</td>
+          <td>{{ f.a.minutos_trabajados|duracion if f.a and f.a.minutos_trabajados is not none else "—" }}</td>
+          <td>{{ insignia(f.estado[0], f.estado[1]) }}</td>
+          <td class="acciones-col">
+            {% if not f.a %}
+            <form method="post" action="{{ url_for('asistencia.entrada', empleado_id=f.e._id, **request.args) }}" class="en-linea">
+              {{ csrf() }}<button class="boton chico ok">Entrada</button>
+            </form>
+            {% elif not f.a.salida %}
+            <form method="post" action="{{ url_for('asistencia.salida', empleado_id=f.e._id, **request.args) }}" class="en-linea">
+              {{ csrf() }}<button class="boton chico secundario">Salida</button>
+            </form>
+            {% else %}<span class="hecho">✓ Registrado</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="vacio">{{ "Ningún empleado activo coincide con la búsqueda." if q or departamento else "No hay empleados activos." }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ paginacion(r, "asistencia.dia") }}
+</section>
+{% endblock %}

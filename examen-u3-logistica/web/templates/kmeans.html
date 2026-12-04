@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}K-Means{% endblock %}
+{% block antetitulo %}Actividad 3 · Aprendizaje no supervisado{% endblock %}
+{% block encabezado %}Segmentación con K-Means{% endblock %}
+{% block acciones %}{{ ui.sello('kmeans', m, viejas) }}{% if m.datos %}{{ ui.boton_tarea('kmeans', 'Reagrupar' if m.kmeans else 'Agrupar') }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set km = m.get('kmeans') %}
+<section class="intro-actividad">
+  <p>
+    K-Means forma {{ cfg.N_CLUSTERS }} grupos de envíos parecidos <strong>sin usar la columna «retraso»</strong>.
+    Antes se estandarizan las variables (km, kg y horas tienen escalas muy distintas) y el algoritmo
+    se repite con {{ cfg.N_INIT }} inicios aleatorios para quedarse con la mejor agrupación.
+    El nombre de cada segmento se elige según las variables en que su centro más se aleja del promedio.
+  </p>
+</section>
+{{ ui.aviso_viejo('kmeans', viejas) }}
+
+{% if km %}
+<section class="kpis cinco">
+  {{ ui.kpi("Clusters", km.n_clusters, km.n_init ~ " inicializaciones") }}
+  {{ ui.kpi("Envíos agrupados", km.envios | entero, "todos los registros") }}
+  {{ ui.kpi("Coeficiente de silueta", km.silueta | decimal(3), "−1 a 1 · mayor es mejor", "verde") }}
+  {{ ui.kpi("Inercia", km.inercia | entero, km.iteraciones ~ " iteraciones") }}
+  {{ ui.kpi("Varianza en PCA 2D", (km.pca_varianza | sum) | porcentaje(1), "explicada por 2 componentes") }}
+</section>
+
+<section class="clusters">
+  {% for perfil in km.perfil %}
+  {% set k = perfil.cluster | int %}
+  <article class="cluster c{{ k }}">
+    <header>
+      <span class="cluster-num">Cluster {{ k }}</span>
+      <h3>{{ perfil.nombre }}</h3>
+    </header>
+    <div class="cluster-cifras">
+      <div><strong>{{ perfil.envios | entero }}</strong><span>envíos · {{ (perfil.envios / km.envios) | porcentaje(1) }}</span></div>
+      <div><strong>{{ perfil.porcentaje_retrasos | decimal(1) }} %</strong><span>con retraso</span></div>
+    </div>
+    <ul class="cluster-medias">
+      {% for variable in cfg.VARIABLES %}
+        {% set nombre, unidad, _ = cfg.DESCRIPCION_VARIABLES[variable] %}
+        {% set z = km.centros_estandarizados[k][loop.index0] %}
+        <li>
+          <span>{{ nombre }}</span>
+          <b>{{ perfil[variable] | decimal(1) }} {{ unidad if unidad != 'nivel 1–10' else '' }}</b>
+          <span class="z {{ 'alto' if z > 0.45 else ('bajo' if z < -0.45 else '') }}" title="Desviaciones estándar respecto a la media">{{ '%+.2f' % z }} σ</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="graficas">
+  {% set separan = km.get("variables_separacion", ["trafico", "paquetes"]) %}
+  {{ ui.grafica("segmentacion_separacion.png", cfg.DESCRIPCION_VARIABLES[separan[0]][0] ~ " contra " ~ (cfg.DESCRIPCION_VARIABLES[separan[1]][0] | lower),
+                "Las dos variables cuyos centros más difieren entre clusters (muestra de 15,000 envíos).") }}
+  {{ ui.grafica("segmentacion_kmeans.png", "Distancia contra peso", "Gráfica del original. Estas variables casi no separan los grupos, por eso los colores se mezclan.") }}
+  {{ ui.grafica("segmentacion_pca.png", "Proyección PCA", "Las cinco variables reducidas a dos componentes.") }}
+  {{ ui.grafica("metodo_codo.png", "Método del codo", "Inercia para k = 1 a 8 (muestra de 100,000 envíos).") }}
+</section>
+
+<section class="tarjeta">
+  <div class="bloque-titulo"><h2>Perfil promedio de cada cluster</h2><p>Equivalente a <code>groupby("cluster").mean()</code> del original.</p></div>
+  <div class="tabla-envoltura">
+    <table class="tabla numerica">
+      <thead><tr><th>Cluster</th>{% for v in cfg.VARIABLES %}<th class="num">{{ v }}</th>{% endfor %}<th class="num">% retrasos</th><th class="num">Envíos</th></tr></thead>
+      <tbody>
+      {% for perfil in km.perfil %}
+        <tr><td><span class="muestra-color c{{ perfil.cluster | int }}"></span>{{ perfil.cluster | int }} · {{ perfil.nombre }}</td>
+          {% for v in cfg.VARIABLES %}<td class="num">{{ perfil[v] | decimal(2) }}</td>{% endfor %}
+          <td class="num">{{ perfil.porcentaje_retrasos | decimal(2) }}</td><td class="num">{{ perfil.envios | entero }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="nota"><a href="{{ url_for('web.resultado', nombre='perfil_clusters.csv') }}">Descargar perfiles (CSV)</a> · El archivo <code>resultados/envios_segmentados.csv</code> contiene cada envío con su cluster.</p>
+</section>
+
+<section class="dos-columnas">
+  <article class="tarjeta">
+    <h2>Cómo leer los segmentos</h2>
+    <p>Los valores en <strong>σ</strong> indican cuántas desviaciones estándar se aleja el centro del cluster del promedio general. Un valor positivo alto (en verde) significa que el grupo tiene más de esa variable; uno negativo (en ámbar), menos.</p>
+    <p>La silueta de {{ km.silueta | decimal(3) }} es moderada: como las variables se generaron de forma uniforme, los envíos no forman grupos naturales muy separados, y K-Means divide el espacio en regiones útiles para tomar decisiones.</p>
+  </article>
+  <article class="tarjeta">
+    <h2>Método del codo</h2>
+    <ul class="barras">
+      {% set maximo = km.codo.inercia[0] %}
+      {% for k in km.codo.k %}
+        <li class="{{ 'elegido' if k == km.n_clusters }}"><span>k = {{ k }}</span>
+          <span class="barra-pista"><span class="barra {{ 'verde' if k == km.n_clusters else 'gris' }}" data-pct="{{ (km.codo.inercia[loop.index0] / maximo * 100) | round(1) }}"></span></span>
+          <b>{{ km.codo.inercia[loop.index0] | entero }}</b></li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+{% elif m.datos %}
+{{ ui.pendiente('kmeans', 'Los envíos aún no se agrupan', 'Ejecuta K-Means para ver los segmentos de envíos.') }}
+{% else %}
+{{ ui.pendiente('datos', 'Primero genera los datos', 'K-Means agrupa los envíos generados en la Actividad 1.') }}
+{% endif %}
+{% endblock %}

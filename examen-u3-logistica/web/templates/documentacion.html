@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Documentación{% endblock %}
+{% block antetitulo %}Proyecto modular{% endblock %}
+{% block encabezado %}Documentación{% endblock %}
+{% block contenido %}
+<section class="manuales">
+  {% for nombre, titulo, descripcion in [
+      ("Manual_Usuario.pdf", "Manual de usuario", "Cómo usar cada pantalla: ejecutar actividades, interpretar métricas, predecir retrasos y leer códigos postales."),
+      ("Manual_Tecnico.pdf", "Manual técnico", "Arquitectura, módulos, modelos, API, instalación, pruebas y resultados con 1,000,000 de envíos.")] %}
+    <article class="manual tarjeta">
+      <div class="manual-icono" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M4 2h22l10 10v34H4z"/><path d="M26 2v10h10"/><path d="M10 24h20M10 31h20M10 38h13"/></svg></div>
+      <div>
+        <h2>{{ titulo }}</h2>
+        <p>{{ descripcion }}</p>
+        {% if manuales[nombre] %}
+          <a class="boton primario" href="{{ url_for('web.documento', nombre=nombre) }}" target="_blank" rel="noopener">Abrir PDF</a>
+        {% else %}
+          <span class="nota">Genera los manuales con <code>python docs/generar_manuales.py</code>.</span>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="tarjeta">
+  <div class="bloque-titulo"><h2>Arquitectura en capas</h2><p>Cada capa solo depende de las que están debajo.</p></div>
+  <div class="capas">
+    <div class="capa c-presentacion"><span>Presentación</span><div><code>web/rutas.py</code><code>templates/</code><code>static/</code><code>app.py</code><code>main.py</code></div></div>
+    <div class="capa c-orquestacion"><span>Orquestación</span><div><code>pipeline.py</code><small>actividades · tareas en segundo plano</small></div></div>
+    <div class="capa c-dominio"><span>Modelos (dominio)</span><div><code>generacion_datos.py</code><code>bosque_aleatorio.py</code><code>agrupamiento.py</code><code>red_convolucional.py</code><code>verificacion.py</code></div></div>
+    <div class="capa c-soporte"><span>Soporte</span><div><code>configuracion.py</code><code>almacen.py</code><code>graficas.py</code></div></div>
+    <div class="capa c-datos"><span>Archivos</span><div><code>datos/</code><code>modelos/</code><code>resultados/</code><small>CSV · joblib · pth · PNG · metricas.json</small></div></div>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <div class="bloque-titulo"><h2>Módulos del proyecto</h2><p>El programa original <code>p28examenunidad3.py</code> dividido en archivos independientes.</p></div>
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th>Archivo</th><th>Corresponde a</th><th>Responsabilidad</th><th class="num">Líneas</th></tr></thead>
+      <tbody>
+      {% for mod in modulos %}
+        <tr><td><code>{{ mod.archivo }}</code></td><td>{{ mod.bloque }}</td><td>{{ mod.descripcion }}</td><td class="num">{{ mod.lineas }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="dos-columnas">
+  <article class="tarjeta">
+    <h2>Desde la terminal</h2>
+    <pre class="codigo">python main.py                  # las 5 actividades, 1,000,000 de envíos
+python main.py --envios 50000   # prueba rápida
+python main.py --sin-cnn        # actividades 1, 2, 3 y 5
+python main.py --solo kmeans    # una actividad
+python app.py                   # interfaz web en el puerto {{ cfg.PUERTO }}
+python -m unittest -v           # pruebas automáticas</pre>
+  </article>
+  <article class="tarjeta">
+    <h2>API JSON</h2>
+    <dl class="ficha api">
+      <div><dt><code>POST /api/tareas</code></dt><dd>Inicia una actividad o «todo».</dd></div>
+      <div><dt><code>GET /api/tareas/actual</code></dt><dd>Estado y bitácora de la tarea.</dd></div>
+      <div><dt><code>POST /api/prediccion</code></dt><dd>Riesgo de retraso de un envío.</dd></div>
+      <div><dt><code>POST /api/cnn/prediccion</code></dt><dd>Lee dígitos dibujados.</dd></div>
+      <div><dt><code>GET /api/cnn/muestras</code></dt><dd>Clasifica 5 imágenes de MNIST.</dd></div>
+      <div><dt><code>GET /api/estado</code></dt><dd>Qué actividades están completas.</dd></div>
+    </dl>
+    <p class="nota">Las peticiones POST requieren el encabezado <code>X-CSRF-Token</code> de la sesión.</p>
+  </article>
+</section>
+{% endblock %}
