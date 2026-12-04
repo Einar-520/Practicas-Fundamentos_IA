@@ -1,4 +1,4 @@
-"""Orquestador de las cinco actividades (lo usan main.py y la interfaz web)."""
+"""Orquestador de las cinco actividades y de la carga de usuarios (lo usan main.py y la web)."""
 from __future__ import annotations
 
 import os
@@ -84,7 +84,7 @@ def versiones() -> dict:
 
     salida = {"python": platform.python_version()}
     for paquete in ("numpy", "pandas", "scikit-learn", "torch", "torchvision", "matplotlib", "seaborn",
-                    "joblib", "pillow", "flask"):
+                    "joblib", "pillow", "flask", "pymongo", "python-dotenv"):
         try:
             salida[paquete] = metadata.version(paquete).split("+")[0]
         except metadata.PackageNotFoundError:
@@ -134,10 +134,14 @@ class Tarea:
 
 
 class GestorTareas:
-    """Ejecuta una actividad a la vez en un hilo y guarda su bitácora."""
+    """Ejecuta una actividad a la vez en un hilo y guarda su bitácora.
 
-    def __init__(self, rutas: Rutas = RUTAS):
+    `coleccion_usuarios` es una función que devuelve la colección de MongoDB; las
+    pruebas pasan una de mongomock y, si no se indica, se usa la de Atlas."""
+
+    def __init__(self, rutas: Rutas = RUTAS, coleccion_usuarios=None):
         self.rutas = rutas
+        self.coleccion_usuarios = coleccion_usuarios
         self._candado = threading.Lock()
         self.actual: Tarea | None = None
         self.historial: deque[Tarea] = deque(maxlen=12)
@@ -145,8 +149,14 @@ class GestorTareas:
     def ocupado(self) -> bool:
         return self.actual is not None and self.actual.estado == "en_curso"
 
-    def iniciar(self, actividad: str, envios: int | None = None, epocas: int | None = None) -> Tarea:
-        nombre = "Ejecutar todo" if actividad == "todo" else ACTIVIDADES[actividad]["nombre"]
+    def iniciar(self, actividad: str, envios: int | None = None, epocas: int | None = None,
+                cantidad: int | None = None) -> Tarea:
+        if actividad == "todo":
+            nombre = "Ejecutar todo"
+        elif actividad == "usuarios":
+            nombre = f"Inserción de {cantidad or cfg.TOTAL_USUARIOS:,} usuarios"
+        else:
+            nombre = ACTIVIDADES[actividad]["nombre"]
         with self._candado:
             if self.ocupado():
                 raise RuntimeError(f"Ya se está ejecutando «{self.actual.nombre}». Espera a que termine.")
@@ -161,6 +171,10 @@ class GestorTareas:
             try:
                 if actividad == "todo":
                     ejecutar_todo(self.rutas, avisar, envios=envios, epocas=epocas)
+                elif actividad == "usuarios":
+                    from . import usuarios
+                    coleccion = self.coleccion_usuarios() if self.coleccion_usuarios else None
+                    usuarios.ejecutar(self.rutas, avisar, cantidad, coleccion)
                 else:
                     ejecutar_actividad(actividad, self.rutas, avisar, envios=envios, epocas=epocas)
                 tarea.estado = "completada"

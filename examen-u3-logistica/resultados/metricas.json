@@ -758,5 +758,98 @@
     "segundos_total": 472.3,
     "memoria_max_gb": 2.6,
     "actualizado": "2026-12-03T21:29:30"
+  },
+  "usuarios": {
+    "total": 100000,
+    "activos": 90385,
+    "por_tipo": [
+      {
+        "tipo": "Particular",
+        "usuarios": 70037,
+        "activos": 61841,
+        "envios_promedio": 3.0
+      },
+      {
+        "tipo": "PyME",
+        "usuarios": 22025,
+        "activos": 20763,
+        "envios_promedio": 32.4
+      },
+      {
+        "tipo": "Corporativo",
+        "usuarios": 7938,
+        "activos": 7781,
+        "envios_promedio": 225.6
+      }
+    ],
+    "por_estado": [
+      {
+        "estado": "Ciudad de México",
+        "usuarios": 17045
+      },
+      {
+        "estado": "Jalisco",
+        "usuarios": 10472
+      },
+      {
+        "estado": "Nuevo León",
+        "usuarios": 9636
+      },
+      {
+        "estado": "Estado de México",
+        "usuarios": 7473
+      },
+      {
+        "estado": "Puebla",
+        "usuarios": 5718
+      },
+      {
+        "estado": "Guanajuato",
+        "usuarios": 5626
+      },
+      {
+        "estado": "Querétaro",
+        "usuarios": 4792
+      },
+      {
+        "estado": "Baja California",
+        "usuarios": 4704
+      }
+    ],
+    "segundos": 111.5,
+    "docs_por_segundo": 897,
+    "insertados": 100000,
+    "bloques": 20,
+    "solicitados": 100000,
+    "lote_total": 100000,
+    "bloque": 5000,
+    "base": "logistica_ia",
+    "coleccion": "usuarios",
+    "lote": "carga_masiva_logistica",
+    "servidor": "8.0.39-patch-a3d00565977",
+    "uso_mb_antes": 177.2,
+    "uso_mb_despues": 220.2,
+    "limite_mb": 400,
+    "indices": [
+      "folio_unico",
+      "correo_unico",
+      "tipo_folio",
+      "lote"
+    ],
+    "ejemplo": {
+      "folio": "USR-000001",
+      "nombre": "Itzel Castillo Cervantes",
+      "correo": "itzel.castillo1@empresa.example",
+      "telefono": "6567171491",
+      "tipo": "PyME",
+      "estado": "Chihuahua",
+      "ciudad": "Ciudad Juárez",
+      "envios_mes": 32,
+      "fecha_registro": "2025-10-05",
+      "activo": true,
+      "lote": "carga_masiva_logistica",
+      "empresa": "Importadora Castillo"
+    },
+    "actualizado": "2026-12-03T23:08:24"
   }
 }

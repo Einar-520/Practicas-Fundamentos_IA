@@ -153,11 +153,16 @@ const DIGITOS = {
   4: [[[52, 22], [32, 86], [108, 86]], [[86, 30], [86, 122]]],
 };
 
+// CAPTURAS=usuarios node docs/capturar_pantallas.mjs  -> solo las de ese grupo (paginas, usuarios)
+const grupos = (process.env.CAPTURAS || "").split(",").map((g) => g.trim()).filter(Boolean);
+const toca = (grupo) => grupos.length === 0 || grupos.includes(grupo);
+
 try {
   await mkdir(salida, { recursive: true });
   await cdp("Page.enable");
   await cdp("Runtime.enable");
 
+  if (toca("paginas")) {
   await ir("/");
   await capturar("01_panel", superior);
   await capturar("02_panel_flujo", await rectangulo(".kpis", ".flujo"));
@@ -199,7 +204,18 @@ try {
 
   await ir("/documentacion");
   await capturar("13_documentacion", superior);
+  }
 
+  // Usuarios en MongoDB Atlas (requiere el .env con la conexión y la carga hecha)
+  if (toca("usuarios")) {
+    await ir("/usuarios");
+    await capturar("16_usuarios", await rectangulo(".intro-actividad", ".dos-columnas"));
+    await ir("/usuarios?q=M%C3%A9rida&tipo=PyME");
+    await capturar("17_usuarios_consulta", await rectangulo("#consulta .bloque-titulo", "#consulta tbody tr:nth-child(6)"));
+    await capturar("18_usuarios_paginacion", await rectangulo("#consulta tbody tr:nth-child(24)", ".paginacion"));
+  }
+
+  if (toca("paginas")) {
   // Bitácora flotante durante una tarea (ventana normal de 1440 × 900)
   await ir("/verificacion", false);
   await clic('.cabecera [data-tarea="verificacion"]');
@@ -211,6 +227,7 @@ try {
   await esperarA(`document.readyState === "complete"`);
   await esperar(600);
   await capturar("15_movil", { x: 0, y: 0, width: 390, height: 844 });   // una pantalla de celular
+  }
 } finally {
   socket.close();
   proceso.kill();

@@ -7,6 +7,7 @@ from plantilla_pdf import (C, P, Spacer, capitulo, figura, nota, num, pct, secci
 
 def contenido(m: dict, cfg, capturas, resultados) -> list:
     d, rf, km, red, ver = m["datos"], m["random_forest"], m["kmeans"], m.get("cnn", {}), m["verificacion"]
+    us = m.get("usuarios")
     cap = lambda nombre: capturas / f"{nombre}.jpg"  # noqa: E731
     url = f"http://127.0.0.1:{cfg.PUERTO}"
     h = []
@@ -28,7 +29,8 @@ def contenido(m: dict, cfg, capturas, resultados) -> list:
     ], [0.27, 0.27, 0.46], titulo="Las tres preguntas que responde el sistema")
     h.append(P(f"Los modelos se entrenan con <b>{num(d['total'])} envíos</b> simulados con la misma regla del "
                "programa del examen y con las 70,000 imágenes de dígitos de MNIST. Una quinta actividad revisa que "
-               "todo esté correcto."))
+               f"todo esté correcto. Además, el sistema guarda <b>{num(cfg.TOTAL_USUARIOS)} usuarios</b> (los clientes "
+               "de la plataforma) en la base de datos en la nube MongoDB Atlas, donde puedes buscarlos y consultarlos."))
     h += seccion("1.2 ¿A quién va dirigido?")
     h.append(P("A coordinadores de logística, supervisores de almacén y a cualquier persona que quiera consultar "
                "el riesgo de un envío o revisar los resultados de los modelos. Solo se necesita saber usar un "
@@ -39,7 +41,8 @@ def contenido(m: dict, cfg, capturas, resultados) -> list:
         ["Servidor", "Windows con WSL (Ubuntu) o Linux, con Python 3.10 o superior."],
         ["Memoria", "8 GB de RAM recomendados para entrenar con 1,000,000 de envíos (el proceso usa unos 2.6 GB)."],
         ["Espacio en disco", "Unos 300 MB para datos, modelos y resultados (sin contar las bibliotecas)."],
-        ["Internet", "Solo para instalar las bibliotecas y, la primera vez, descargar MNIST (unos 60 MB)."],
+        ["Internet", "Para instalar las bibliotecas, descargar MNIST la primera vez (unos 60 MB) y usar la "
+                     "sección Usuarios, que consulta MongoDB Atlas."],
     ], [0.22, 0.78])
     h += seccion("1.4 Convenciones de este manual")
     h.append(vinetas([
@@ -306,26 +309,80 @@ def contenido(m: dict, cfg, capturas, resultados) -> list:
                   "siguen revisando, así puedes ver todos los problemas de una vez.", "aviso"))
 
     # ------------------------------------------------------------------ 9
-    h += capitulo(9, "Documentación, descargas y celular", "Otros recursos disponibles desde la interfaz.")
-    h += seccion("9.1 Sección Documentación")
+    h += capitulo(9, "Usuarios en MongoDB Atlas", f"Inserta los {num(cfg.TOTAL_USUARIOS)} usuarios de la plataforma "
+                  "en la nube y búscalos por nombre, ciudad, tipo o folio.")
+    h.append(P("Los <b>usuarios</b> son los clientes que mandan paquetes con la empresa: personas (Particular), "
+               "pequeñas y medianas empresas (PyME) y empresas grandes (Corporativo) de 20 ciudades del país. Se "
+               "guardan en <b>MongoDB Atlas</b>, una base de datos en la nube, así que esta sección necesita internet."))
+    h.append(figura(cap("16_usuarios"), "Sección Usuarios: cómo se hace la carga, indicadores y resumen por tipo y "
+                    "por estado."))
+    h += seccion("9.1 Insertar los usuarios")
+    h.append(vinetas([
+        f"Abre <b>Usuarios · Atlas</b> en el menú lateral (número 06).",
+        f"Pulsa <b>Insertar {num(cfg.TOTAL_USUARIOS)} usuarios</b>. La bitácora muestra el avance de cada uno de los "
+        f"{cfg.TOTAL_USUARIOS // cfg.BLOQUE_USUARIOS} bloques de {num(cfg.BLOQUE_USUARIOS)} usuarios.",
+        "Espera a que diga <b>Completada</b>"
+        + (f": la carga tardó {us['segundos'] / 60:.0f} minutos ({num(us['docs_por_segundo'])} usuarios por segundo)."
+           if us else ": tarda unos dos minutos.")
+        + " La página se actualiza sola.",
+    ], numeradas=True))
+    h.append(nota("No hay riesgo de duplicar usuarios: si la carga ya está completa, el botón cambia a <b>Verificar "
+                  "la carga</b> y solo cuenta los usuarios. Si una carga se interrumpe (por ejemplo, se cae el "
+                  "internet), vuelve a pulsar el botón: continúa donde se quedó.", "consejo"))
+    h += seccion("9.2 Leer los indicadores")
+    h += tabla(["Indicador", "Valor actual", "Qué significa"], [
+        ["Usuarios en Atlas", num(us["lote_total"]) if us else "—", "Usuarios guardados en la colección."],
+        ["Tiempo de inserción", f"{us['segundos']:.1f} s" if us else "—", "Lo que tardó la carga y en cuántos bloques."],
+        ["Velocidad", f"{num(us['docs_por_segundo'])} docs/s" if us else "—", "Usuarios guardados por segundo."],
+        ["Usuarios activos", num(us["activos"]) if us else "—", "Clientes que siguen usando la plataforma."],
+        ["Espacio del clúster", f"{us['uso_mb_despues']:.1f} MB" if us else "—", "Lo que ocupa toda la base de datos; "
+                                                                                 "el plan gratuito admite 512 MB."],
+    ], [0.24, 0.18, 0.58], numericas=(1,))
+    h.append(P("Debajo, <b>Usuarios por tipo</b> muestra cuántos clientes hay de cada tipo y cuántos envíos hacen "
+               "al mes en promedio, y <b>Estados con más usuarios</b> muestra los ocho estados con más clientes. "
+               "Los tres tipos de usuario son:"))
+    h += tabla(["Tipo", "Quién es", "Envíos al mes"], [
+        ["Particular", "Una persona que manda paquetes de vez en cuando.", "0 a 6"],
+        ["PyME", "Un negocio pequeño o mediano: papelería, farmacia, ferretería, abarrotes…", "5 a 60"],
+        ["Corporativo", "Una empresa grande (razón social S.A. de C.V.) con envíos frecuentes.", "50 a 400"],
+    ], [0.18, 0.62, 0.2])
+    h += seccion("9.3 Buscar usuarios")
+    h.append(P("En <b>Consulta en Atlas</b> escribe en <b>Buscar</b> parte de un nombre, correo, ciudad, estado o "
+               "empresa, elige un <b>Tipo</b> si quieres y pulsa <b>Buscar</b>. No importa si usas mayúsculas. "
+               "Para ver a un usuario en particular escribe su folio, por ejemplo <b>USR-000123</b>. "
+               "<b>Limpiar</b> quita los filtros."))
+    h.append(figura(cap("17_usuarios_consulta"), "Búsqueda de PyMEs de Mérida: cada fila muestra el folio, el nombre "
+                    "y la empresa, el contacto, la ciudad, el tipo, los envíos al mes, la fecha de registro y si el "
+                    "usuario está activo."))
+    h += seccion("9.4 Cambiar de página")
+    h.append(P(f"Los resultados se muestran de {cfg.USUARIOS_POR_PAGINA} en {cfg.USUARIOS_POR_PAGINA}, ordenados por "
+               "folio. Debajo de la tabla verás qué usuarios estás viendo y los botones de página: la primera, la "
+               "última y las cercanas a la actual; ‹ y › avanzan o regresan una página. La búsqueda se conserva al "
+               "cambiar de página."))
+    h.append(figura(cap("18_usuarios_paginacion"), "Final de la tabla con el rango de usuarios mostrado y los "
+                    "botones de página.", ancho=0.86))
+
+    # ------------------------------------------------------------------ 10
+    h += capitulo(10, "Documentación, descargas y celular", "Otros recursos disponibles desde la interfaz.")
+    h += seccion("10.1 Sección Documentación")
     h.append(P("Desde <b>Documentación</b> se abren este manual y el manual técnico en PDF, y se consulta la "
                "arquitectura del sistema, los módulos y los comandos principales."))
     h.append(figura(cap("13_documentacion"), "Sección Documentación con los manuales y la arquitectura en capas."))
-    h += seccion("9.2 Archivos que puedes descargar")
+    h += seccion("10.2 Archivos que puedes descargar")
     h += tabla(["Archivo", "Dónde", "Contenido"], [
         [C("importancia_variables.csv"), "Random Forest", "Importancia de cada variable en el modelo."],
         [C("perfil_clusters.csv"), "K-Means", "Promedio de cada variable por cluster."],
         ["Gráficas PNG", "Todas las secciones", "Haz clic en una gráfica para abrirla en tamaño completo."],
         ["Manuales PDF", "Documentación", "Manual de usuario y manual técnico."],
     ], [0.3, 0.22, 0.48])
-    h += seccion("9.3 Uso en celular o tableta")
+    h += seccion("10.3 Uso en celular o tableta")
     h.append(P(f"La interfaz se adapta a pantallas pequeñas: el menú pasa a la parte superior y se desliza de lado, "
                "y las tarjetas se acomodan en una columna. Para usarla desde otro equipo de la red, quien administra "
                f"el sistema debe iniciarlo con {C('LOGISTICA_HOST=0.0.0.0')}."))
     h.append(figura(cap("15_movil"), "Panel general en un celular: el menú pasa arriba y las tarjetas se apilan.", ancho=0.34))
 
-    # ------------------------------------------------------------------ 10
-    h += capitulo(10, "Solución de problemas", "Mensajes que puedes encontrar y cómo resolverlos.")
+    # ------------------------------------------------------------------ 11
+    h += capitulo(11, "Solución de problemas", "Mensajes que puedes encontrar y cómo resolverlos.")
     h += tabla(["Problema o mensaje", "Causa probable", "Solución"], [
         ["El navegador no abre la página.", "El servidor no está iniciado o el puerto está ocupado.",
          f"Inicia con {C('ejecutar.sh web')}. Para otro puerto: {C('LOGISTICA_PUERTO=8080')}."],
@@ -345,10 +402,18 @@ def contenido(m: dict, cfg, capturas, resultados) -> list:
         ["El lector confunde un dígito.", "Trazo muy pequeño, cortado o con estilo poco común.",
          "Dibuja más grande y centrado; limpia la casilla y repite."],
         ["El proceso se detiene con muchos envíos.", "Memoria insuficiente.", "Usa menos envíos (por ejemplo 500,000)."],
+        ["Usuarios: «Sin conexión con MongoDB… Faltan MONGO_USER…».", "No se configuró la conexión a Atlas.",
+         f"Quien administra el sistema debe crear el archivo {C('.env')} a partir de {C('.env.example')}."],
+        ["Usuarios: «No se pudo consultar MongoDB Atlas».", "Sin internet o tu red no está autorizada en Atlas.",
+         "Revisa la conexión; en Atlas, agrega tu IP en <b>Network Access</b>."],
+        ["La carga de usuarios se detuvo a la mitad.", "Se perdió la conexión durante la carga.",
+         "Vuelve a pulsar el botón: continúa desde el último usuario guardado."],
+        ["«…se pasaría del límite de seguridad…».", "El clúster gratuito está casi lleno.",
+         "Libera espacio en Atlas o usa un clúster con más capacidad."],
     ], [0.3, 0.32, 0.38], titulo="Problemas frecuentes")
 
-    # ------------------------------------------------------------------ 11
-    h += capitulo(11, "Glosario", "Términos usados en la interfaz y en este manual.")
+    # ------------------------------------------------------------------ 12
+    h += capitulo(12, "Glosario", "Términos usados en la interfaz y en este manual.")
     h += tabla(["Término", "Definición"], [
         ["AUC ROC", "Área bajo la curva ROC. Mide la capacidad de un modelo para ordenar los casos positivos por "
                     "encima de los negativos (0.5 = azar, 1 = perfecto)."],
@@ -361,8 +426,13 @@ def contenido(m: dict, cfg, capturas, resultados) -> list:
                              "variables con unidades distintas."],
         ["K-Means", "Algoritmo que agrupa datos en k clusters minimizando la distancia a su centroide."],
         ["Línea base", "Resultado de una estrategia trivial (siempre decir «retraso») que el modelo debe superar."],
+        ["Colección", "Conjunto de documentos de MongoDB; los usuarios están en la colección «usuarios»."],
+        ["Documento", "Registro de MongoDB con sus campos (nombre, correo, tipo…); equivale a una fila."],
+        ["Folio", "Identificador único de cada usuario, de USR-000001 a USR-100000."],
+        ["Índice", "Estructura que permite a MongoDB encontrar y ordenar documentos sin revisarlos todos."],
         ["Matriz de confusión", "Tabla que cruza las clases reales con las predichas."],
         ["MNIST", "Conjunto público de 70,000 imágenes de dígitos escritos a mano (28 × 28 píxeles)."],
+        ["MongoDB Atlas", "Servicio de base de datos en la nube donde se guardan los usuarios."],
         ["PCA", "Análisis de componentes principales: resume varias variables en pocas dimensiones."],
         ["Precisión", "De los casos marcados como positivos, porcentaje que realmente lo era."],
         ["Random Forest", "Conjunto de árboles de decisión; la predicción promedia lo que calcula cada árbol."],

@@ -503,7 +503,8 @@ def tarjetas(cifras: list[tuple[str, str, str]]) -> Table:
     celdas = []
     for etiqueta, valor, detalle in cifras:
         celdas.append([P(f'<font size="7.4" color="#5f6f6a">{etiqueta}</font>', "celda"),
-                       P(f'<font name="Sans-Bold" size="13.5" color="#16302b">{valor}</font>', "celda"),
+                       P(f'<para leading="17"><font name="Sans-Bold" size="13.5" color="#16302b">{valor}</font></para>',
+                         "celda"),
                        P(f'<font size="7" color="#5f6f6a">{detalle}</font>', "celda")])
     columnas = [Table([[fila] for fila in celda], colWidths=[ANCHO_UTIL / len(cifras) - 8]) for celda in celdas]
     for t in columnas:
@@ -595,6 +596,46 @@ def diagrama_flujo(actividades: list[tuple[str, list[str]]]) -> Drawing:
     _flecha(d, ancho / 2, 65, ancho / 2, 44, SUAVE, 1, 5)
     _caja(d, 0, 6, ancho, 36, "Interfaz web (Flask): muestra métricas y gráficas, carga los modelos para predecir\n"
                               "y lanza las actividades en segundo plano", fondo=AZUL_CLARO, borde=AZUL, color=TINTA,
+          fuente="Sans", tamano=7.4)
+    return d
+
+
+def diagrama_carga(total: str, bloque: str, bloques: int, indices: list[str]) -> Drawing:
+    """Carga masiva de usuarios: generación, bloques, inserción en Atlas y verificación."""
+    ancho, alto = ANCHO_UTIL, 214
+    d = Drawing(ancho, alto)
+    pasos = [("crear_usuario(i)", "semilla 42 + i"), ("Bloque", f"{bloque} documentos"),
+             ("insert_many", "ordered=False"), ("MongoDB Atlas", "logistica_ia.usuarios")]
+    sep = 24
+    w = (ancho - (len(pasos) - 1) * sep) / len(pasos)
+    y, h = 140, 44
+    d.add(String(0, alto - 10, f"usuarios.insertar(coleccion, {total})", fontName="Mono-Bold", fontSize=7.6,
+                 fillColor=VERDE))
+    for i, (titulo, detalle) in enumerate(pasos):
+        x = i * (w + sep)
+        fondo = TINTA if i == len(pasos) - 1 else VERDE
+        _caja(d, x, y, w, h, f"{titulo}\n{detalle}", fondo=fondo, borde=fondo, color=BLANCO, tamano=7.3)
+        if i < len(pasos) - 1:
+            _flecha(d, x + w + 1, y + h / 2, x + w + sep - 1, y + h / 2, VERDE, 1.2)
+    # Bucle: se repite por cada bloque
+    x1, x2 = w / 2, 2 * (w + sep) + w / 2
+    d.add(Line(x2, y, x2, y - 14, strokeColor=SUAVE, strokeWidth=0.8))
+    d.add(Line(x2, y - 14, x1, y - 14, strokeColor=SUAVE, strokeWidth=0.8))
+    _flecha(d, x1, y - 14, x1, y - 1, SUAVE, 0.8, 4)
+    d.add(String((x1 + x2) / 2, y - 24, f"se repite {bloques} veces (un viaje a Atlas por bloque)", fontName="Sans",
+                 fontSize=6.6, fillColor=SUAVE, textAnchor="middle"))
+    d.add(String(x2, y + h + 6, "folio repetido → E11000, se ignora", fontName="Sans", fontSize=6.2,
+                 fillColor=ROJO, textAnchor="middle"))
+    # Índices de la colección
+    xa = 3 * (w + sep)
+    for j, indice in enumerate(indices):
+        d.add(String(xa + 4, y - 12 - j * 9.5, f"▪ {indice}", fontName="Mono", fontSize=6.1, fillColor=TINTA))
+    _caja(d, 0, 62, ancho, 30, f"Verificación: count_documents(lote) = {total} · aggregate por tipo y estado · "
+                               "dbStats (espacio del clúster)", fondo=AMBAR_CLARO, borde=AMBAR, color=TINTA, tamano=7.4)
+    _flecha(d, xa + w - 8, y - 1, xa + w - 8, 93, SUAVE, 0.8, 4)
+    _flecha(d, ancho / 2, 61, ancho / 2, 40, SUAVE, 1, 5)
+    _caja(d, 0, 4, ancho, 34, "resultados/metricas.json, sección «usuarios»  →  página /usuarios: indicadores\n"
+                              "y consulta paginada en vivo contra Atlas", fondo=AZUL_CLARO, borde=AZUL, color=TINTA,
           fuente="Sans", tamano=7.4)
     return d
 

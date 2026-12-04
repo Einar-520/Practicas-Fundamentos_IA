@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import inspect
+import json
 import textwrap
+from math import ceil
 
 from plantilla_pdf import (AMBAR, AZUL, MORADO, SUAVE, VERDE, C, Contador, P, capitulo, codigo, diagrama_capas,
-                           diagrama_cnn, diagrama_flujo, diagrama_secuencia, figura, nota, num, pct, seccion,
-                           subseccion, tabla, tarjetas, vinetas)
+                           diagrama_carga, diagrama_cnn, diagrama_flujo, diagrama_secuencia, figura, nota, num, pct,
+                           seccion, subseccion, tabla, tarjetas, vinetas)
 
 
 def fuente(objeto) -> str:
@@ -14,17 +16,19 @@ def fuente(objeto) -> str:
 
 
 def contenido(m: dict, cfg, contexto: dict) -> list:
-    from logistica import agrupamiento, generacion_datos, red_convolucional, verificacion
+    from logistica import agrupamiento, generacion_datos, red_convolucional, usuarios, verificacion
     from web import rutas as rutas_web
 
     d, rf, km, red, ver = m["datos"], m["random_forest"], m["kmeans"], m.get("cnn", {}), m["verificacion"]
+    us = m.get("usuarios")
     res = contexto["resultados"]
     versiones = contexto["versiones"]
     h = []
 
     # ------------------------------------------------------------------ 1
     h += capitulo(1, "Introducción", "Descripción técnica del Sistema Inteligente de Distribución: arquitectura, "
-                  "módulos, modelos, interfaz web, instalación, pruebas y resultados medidos.")
+                  "módulos, modelos, carga de usuarios en MongoDB Atlas, interfaz web, instalación, pruebas y "
+                  "resultados medidos.")
     h += seccion("1.1 Objetivo del documento")
     h.append(P("Este manual está dirigido a quien instale, mantenga o extienda el sistema. Describe cómo se "
                "transformó el programa del examen en una aplicación modular, qué hace cada componente, qué "
@@ -42,6 +46,7 @@ def contenido(m: dict, cfg, contexto: dict) -> list:
         ["4 · Actividad 3: K-Means", C("agrupamiento.py"), "Segmentación, silueta, codo, PCA y nombres."],
         ["5 · Actividad 4: CNN", C("red_convolucional.py"), "Red de PyTorch y lectura de dígitos dibujados."],
         ["6 · Actividad 5: verificación", C("verificacion.py"), "Los 4 assert originales y 12 comprobaciones más."],
+        ["(nuevo)", C("usuarios.py"), f"{num(cfg.TOTAL_USUARIOS)} usuarios en MongoDB Atlas."],
         ["(nuevo)", C("pipeline.py"), "Orquestación y tareas en segundo plano."],
         ["(nuevo)", C("almacen.py") + ", " + C("graficas.py"), "Persistencia de métricas y gráficas."],
         ["(nuevo)", C("web/") + ", " + C("app.py"), "Interfaz web en Flask."],
@@ -56,6 +61,7 @@ def contenido(m: dict, cfg, contexto: dict) -> list:
         ["Lector de código postal", "Aplicar la CNN al caso de la empresa con dígitos dibujados en la web."],
         ["Predicción individual con explicación", "Usar el Random Forest para un envío y explicar el riesgo."],
         ["12 comprobaciones adicionales", "Rangos, reproducibilidad, modelos guardados y métricas mínimas."],
+        [f"{num(cfg.TOTAL_USUARIOS)} usuarios en MongoDB Atlas", "Carga masiva por bloques, reanudable y consultable desde la web."],
         ["Interfaz web, pruebas y manuales", "Uso sin programar, calidad verificable y documentación."],
     ], [0.42, 0.58])
     h += seccion("1.3 Tecnologías")
@@ -69,6 +75,9 @@ def contenido(m: dict, cfg, contexto: dict) -> list:
         ["joblib", versiones["joblib"], "Serialización comprimida de los modelos de scikit-learn."],
         ["Pillow", versiones["pillow"], "Decodificación y preprocesamiento de los dígitos dibujados."],
         ["Flask", versiones["flask"], "Servidor web, plantillas Jinja y API JSON."],
+        ["pymongo / python-dotenv", versiones["pymongo"], "Conexión a MongoDB Atlas y lectura del archivo .env."],
+        ["MongoDB Atlas", (us or {}).get("servidor", "—").split("-")[0] if us else "—",
+         "Base de datos en la nube (plan gratuito M0) con los usuarios."],
         ["reportlab", versiones["reportlab"], "Generación de estos manuales en PDF."],
     ], [0.24, 0.16, 0.6], titulo="Bibliotecas y versiones usadas")
 
@@ -79,10 +88,10 @@ def contenido(m: dict, cfg, contexto: dict) -> list:
     h.append(diagrama_capas([
         ("Presentación", ["web/rutas.py", "templates/", "static/", "app.py", "main.py"], AZUL, "web y consola"),
         ("Orquestación", ["pipeline.py"], MORADO, "actividades y tareas"),
-        ("Modelos", ["generacion_datos", "bosque_aleatorio", "agrupamiento", "red_convolucional", "verificacion"],
-         VERDE, "una actividad por módulo"),
+        ("Modelos", ["generacion_datos", "bosque_aleatorio", "agrupamiento", "red_convolucional", "verificacion",
+                     "usuarios"], VERDE, "un módulo por actividad"),
         ("Soporte", ["configuracion.py", "almacen.py", "graficas.py"], AMBAR, "sin lógica de negocio"),
-        ("Archivos", ["datos/", "modelos/", "resultados/"], SUAVE, "CSV · joblib · pth · PNG · JSON"),
+        ("Datos", ["datos/", "modelos/", "resultados/", "MongoDB Atlas"], SUAVE, "archivos locales y nube"),
     ]))
     Contador.figuras += 1
     h.append(P(f"Figura {Contador.figuras}. Capas del sistema y módulos que las forman.", "pie"))
@@ -111,17 +120,19 @@ def contenido(m: dict, cfg, contexto: dict) -> list:
 examen-u3-logistica/
 ├── main.py                 consola: las 5 actividades (como el original)
 ├── app.py                  servidor web Flask
-├── ejecutar.sh             web | consola | pruebas | manuales
+├── ejecutar.sh             web | consola | usuarios | pruebas | manuales
+├── .env.example            plantilla de la conexión a MongoDB Atlas (.env no se versiona)
 ├── logistica/              paquete con la lógica (sin dependencias de Flask)
 │   ├── configuracion.py    almacen.py    graficas.py
 │   ├── generacion_datos.py bosque_aleatorio.py  agrupamiento.py
 │   ├── red_convolucional.py verificacion.py      pipeline.py
+│   └── usuarios.py         100,000 usuarios en MongoDB Atlas
 ├── web/
 │   ├── __init__.py         crear_app(): configuración, seguridad y filtros
 │   ├── rutas.py            páginas, API JSON y archivos
 │   ├── templates/          base, macros y una plantilla por sección
 │   └── static/             estilos.css, app.js, marca.svg
-├── tests/                  unittest: generación, modelos, CNN y web
+├── tests/                  unittest: generación, modelos, CNN, usuarios y web
 ├── docs/                   manuales PDF, generador, capturas y script de capturas
 ├── original/               p28examenunidad3.py sin cambios
 ├── datos/                  envios_logistica.csv, MNIST/         (no se versiona)
@@ -141,6 +152,8 @@ examen-u3-logistica/
         ["Backend Agg de matplotlib", "WSL no tiene pantalla; las gráficas se guardan como PNG."],
         ["RandomState(42) con el orden original", "Reproduce bit a bit los datos del programa del profesor."],
         ["Cachés por fecha de modificación", "Modelos y CSV se cargan una vez y se recargan solos si cambian."],
+        ["Un MongoClient por proceso", "Abrir la conexión TLS con Atlas tarda; el cliente se reutiliza en cada consulta."],
+        [f"Folio único e {C('insert_many(ordered=False)')}", "La carga se puede repetir o reanudar sin duplicar usuarios."],
     ], [0.36, 0.64])
 
     # ------------------------------------------------------------------ 3
@@ -159,6 +172,11 @@ examen-u3-logistica/
         [C("EPOCAS_CNN / TASA_APRENDIZAJE"), f"{cfg.EPOCAS_CNN} / {cfg.TASA_APRENDIZAJE}", "Entrenamiento de la CNN."],
         [C("MEDIA_MNIST / DESVIACION_MNIST"), f"{cfg.MEDIA_MNIST} / {cfg.DESVIACION_MNIST}", "Normalización de las imágenes."],
         [C("PUERTO"), str(cfg.PUERTO), "Puerto de la interfaz web."],
+        [C("TOTAL_USUARIOS / BLOQUE_USUARIOS"), f"{num(cfg.TOTAL_USUARIOS)} / {num(cfg.BLOQUE_USUARIOS)}",
+         "Usuarios a insertar y documentos por insert_many."],
+        [C("BASE_MONGO / COLECCION_USUARIOS"), f"{cfg.BASE_MONGO} / {cfg.COLECCION_USUARIOS}", "Destino en Atlas."],
+        [C("LIMITE_ATLAS_MB / BYTES_POR_USUARIO"), f"{cfg.LIMITE_ATLAS_MB} / {cfg.BYTES_POR_USUARIO}",
+         "Límite de seguridad del clúster y estimación por usuario."],
     ], [0.34, 0.26, 0.40], titulo="Constantes principales")
     h.append(subseccion("Variables de entorno"))
     h += tabla(["Variable", "Por omisión", "Efecto"], [
@@ -170,6 +188,9 @@ examen-u3-logistica/
         [C("LOGISTICA_PUERTO / _HOST"), "5310 / 127.0.0.1", "Dirección del servidor web."],
         [C("SECRET_KEY"), "aleatoria al iniciar", "Clave de la sesión de Flask (fíjala en producción)."],
         [C("LOGISTICA_PYTHON"), "—", f"Intérprete que usa {C('ejecutar.sh')}."],
+        [C("MONGO_USER / _PASSWORD / _CLUSTER"), "en .env", "Datos de conexión a MongoDB Atlas."],
+        [C("MONGODB_URI"), "—", "Cadena completa; si existe, reemplaza a las tres anteriores."],
+        [C("LOGISTICA_DB"), "logistica_ia", "Base de datos de los usuarios."],
     ], [0.34, 0.24, 0.42])
     h += seccion("3.2 almacen.py: métricas y caché")
     h.append(vinetas([
@@ -187,7 +208,8 @@ examen-u3-logistica/
   "kmeans":        {"silueta": 0.138, "perfil": [...], "nombres": [...], "codo": {...}, ...},
   "cnn":           {"exactitud": 0.9909, "perdidas": [...], "matriz_confusion": [...], ...},
   "verificacion":  {"comprobaciones": [...], "correctas": 16, "total": 16, ...},
-  "entorno":       {"versiones": {...}, "segundos_total": 472.3, "memoria_max_gb": 2.6, ...}
+  "entorno":       {"versiones": {...}, "segundos_total": 472.3, "memoria_max_gb": 2.6, ...},
+  "usuarios":      {"lote_total": 100000, "segundos": 111.5, "por_tipo": [...], ...}
 }
 Cada sección incluye además "actualizado": la fecha en que se calculó.""",
                     "Estructura de resultados/metricas.json (resumida)"))
@@ -400,18 +422,129 @@ retraso    = 1  si  U(0, 1) < P(retraso),  0 en otro caso"""))
                "primeros 1,000 registros."))
 
     # ------------------------------------------------------------------ 9
-    h += capitulo(9, "Orquestación y tareas en segundo plano", "Cómo se ejecutan las actividades desde la consola "
+    h += capitulo(9, "Módulo de usuarios · MongoDB Atlas", f"Inserción masiva de {num(cfg.TOTAL_USUARIOS)} usuarios "
+                  "en la nube: generación reproducible, carga por bloques, índices y consulta paginada.")
+    h += seccion("9.1 Propósito")
+    h.append(P("Además de las cinco actividades del examen, el sistema registra a los <b>usuarios</b> de la plataforma: "
+               f"los clientes que mandan paquetes con la empresa. El módulo {C('logistica/usuarios.py')} genera "
+               f"{num(cfg.TOTAL_USUARIOS)} usuarios, los inserta en la colección "
+               f"{C(cfg.BASE_MONGO + '.' + cfg.COLECCION_USUARIOS)} de MongoDB Atlas, verifica la carga y ofrece la "
+               "consulta paginada de la página Usuarios. No depende de Flask ni de los modelos: se ejecuta igual desde "
+               "la consola, desde la web o desde las pruebas."))
+    h += seccion("9.2 Modelo del documento")
+    ejemplo = (us or {}).get("ejemplo") or usuarios.crear_usuario(0)
+    h += tabla(["Campo", "Tipo", "Regla de generación"], [
+        [C("folio"), "texto", "USR- y el número del usuario con 6 dígitos; índice único."],
+        [C("nombre"), "texto", "Nombre y dos apellidos tomados de listas de 40."],
+        [C("correo"), "texto", "nombre.apellido + número en un dominio reservado .example; índice único."],
+        [C("telefono"), "texto", "Lada de la ciudad y dígitos aleatorios hasta completar 10."],
+        [C("tipo"), "texto", "Particular 70 %, PyME 22 % o Corporativo 8 %."],
+        [C("empresa"), "texto", "Solo PyME y Corporativo: giro y apellido (S.A. de C.V. en corporativos)."],
+        [C("estado") + ", " + C("ciudad"), "texto", "20 ciudades, con más peso las más pobladas."],
+        [C("envios_mes"), "entero", "Particular 0–6, PyME 5–60 y Corporativo 50–400."],
+        [C("fecha_registro"), "fecha ISO", "Hasta 5 años antes del 1 de diciembre de 2026."],
+        [C("activo"), "booleano", "Verdadero con probabilidad 88 %, 94 % o 98 % según el tipo."],
+        [C("lote"), "texto", f"{C(cfg.LOTE_USUARIOS)}: identifica la carga para contarla o borrarla."],
+    ], [0.26, 0.13, 0.61], titulo="Campos de cada usuario")
+    h.append(nota("Los correos usan el dominio reservado <b>.example</b> (RFC 2606): ninguno puede pertenecer a una "
+                  "persona real.", "info"))
+    h.append(codigo(json.dumps(ejemplo, indent=2, ensure_ascii=False), "Documento USR-000001 tal como está en Atlas"))
+    h += seccion("9.3 Generación reproducible")
+    h.append(P(f"Cada usuario tiene su propio generador, {C('random.Random(42 · 1,000,003 + i)')}. Así el documento "
+               "número <i>i</i> no depende del orden ni del tamaño de los bloques: si una carga se interrumpe, al "
+               "repetirla se generan exactamente los mismos usuarios y el índice único descarta los que ya existen. "
+               "La fecha de registro se calcula desde una fecha fija para que los datos no cambien según el día."))
+    h.append(codigo(fuente(usuarios.crear_usuario), "logistica/usuarios.py · crear_usuario"))
+    h += seccion("9.4 Inserción por bloques")
+    indices = [opciones["name"] + (" (único)" if opciones.get("unique") else "") for _, opciones in usuarios.INDICES]
+    h.append(diagrama_carga(num(cfg.TOTAL_USUARIOS), num(cfg.BLOQUE_USUARIOS),
+                            ceil(cfg.TOTAL_USUARIOS / cfg.BLOQUE_USUARIOS), indices))
+    Contador.figuras += 1
+    h.append(P(f"Figura {Contador.figuras}. Carga masiva de usuarios en MongoDB Atlas.", "pie"))
+    h.append(vinetas([
+        "Conecta con un único MongoClient por proceso y mide el espacio del clúster con dbStats (datos + índices).",
+        f"Crea los índices; {C('create_index')} no hace nada si ya existen.",
+        "Cuenta los usuarios del lote y calcula desde qué folio continuar.",
+        f"Si el espacio usado más el estimado ({cfg.BYTES_POR_USUARIO} bytes por usuario) supera "
+        f"{cfg.LIMITE_ATLAS_MB} MB, se detiene sin insertar nada (el plan gratuito admite 512 MB).",
+        f"Genera e inserta bloques de {num(cfg.BLOQUE_USUARIOS)} con {C('insert_many(ordered=False)')}: un viaje a "
+        "Atlas por bloque en lugar de uno por usuario. Informa el avance de cada bloque.",
+        f"Verifica el conteo final, resume con {C('aggregate')} y guarda la sección «usuarios» de {C('metricas.json')}.",
+    ], numeradas=True))
+    h += tabla(["Índice", "Campos", "Uso"], [
+        [C("folio_unico"), "folio (único)", "Impide duplicados y ordena la consulta paginada."],
+        [C("correo_unico"), "correo (único)", "Un correo por usuario."],
+        [C("tipo_folio"), "tipo, folio", "Filtrar por tipo y ordenar sin hacerlo en memoria."],
+        [C("lote"), "lote", "Contar o borrar solo los documentos de esta carga."],
+    ], [0.22, 0.22, 0.56], titulo="Índices de la colección")
+    h.append(codigo(fuente(usuarios.insertar_bloque), "logistica/usuarios.py · insertar_bloque"))
+    h += seccion("9.5 Reanudación e idempotencia")
+    h += tabla(["Situación", "Qué hace insertar()"], [
+        ["Colección vacía", f"Inserta los {num(cfg.TOTAL_USUARIOS)} usuarios en {ceil(cfg.TOTAL_USUARIOS / cfg.BLOQUE_USUARIOS)} bloques."],
+        ["Ya están todos", "No inserta; verifica el conteo y conserva la medición de la carga original."],
+        ["Carga interrumpida (folios 1 a k)", "Continúa desde el folio k + 1."],
+        ["Faltan usuarios en medio", "Repasa desde el inicio; Atlas rechaza los folios existentes (E11000) y entran los que faltan."],
+        ["Espacio insuficiente", f"Lanza {C('RuntimeError')} antes de escribir."],
+        ["Otro error de escritura", "Se propaga: la tarea termina con error y la bitácora muestra el motivo."],
+    ], [0.34, 0.66])
+    h += seccion("9.6 Consulta paginada")
+    h.append(P(f"{C('buscar(col, texto, tipo, pagina)')} arma el filtro: el tipo se compara exacto; un texto con forma "
+               f"de folio (USR-123) busca ese folio; cualquier otro texto se escapa con {C('re.escape')} y se busca sin "
+               "distinguir mayúsculas en nombre, correo, ciudad, estado y empresa. Los resultados se ordenan por folio "
+               f"(usa el índice) y se piden con {C('skip')} y {C('limit')} de {cfg.USUARIOS_POR_PAGINA} en "
+               f"{cfg.USUARIOS_POR_PAGINA}. Sin filtros, el total sale de {C('estimated_document_count')}, que lee los "
+               f"metadatos y responde al instante. {C('ventana_paginas')} decide qué números mostrar: la primera, la "
+               "última y dos a cada lado de la actual."))
+    h.append(nota("Una búsqueda de texto libre revisa todos los documentos (unos 0.3 s con 100,000). Para millones "
+                  "de usuarios convendría un índice de Atlas Search.", "aviso"))
+    if us:
+        h += seccion("9.7 Resultados en Atlas")
+        h.append(tarjetas([
+            ("Usuarios en Atlas", num(us["lote_total"]), f"{us['base']}.{us['coleccion']}"),
+            ("Tiempo de inserción", f"{us['segundos']:.1f} s", f"{us['bloques']} bloques de {num(us['bloque'])}"),
+            ("Velocidad", f"{num(us['docs_por_segundo'])} docs/s", "plan gratuito M0"),
+            ("Espacio del clúster", f"{us['uso_mb_despues']:.1f} MB", f"antes {us['uso_mb_antes']:.1f} MB de 512"),
+        ]))
+        total = us["total"]
+        h += tabla(["Tipo", "Usuarios", "% del total", "Activos", "Envíos/mes"],
+                   [[t["tipo"], num(t["usuarios"]), f"{t['usuarios'] / total * 100:.1f} %",
+                     f"{t['activos'] / t['usuarios'] * 100:.1f} %", f"{t['envios_promedio']:.1f}"] for t in us["por_tipo"]],
+                   [0.24, 0.19, 0.19, 0.19, 0.19], numericas=(1, 2, 3, 4), titulo="Usuarios por tipo (aggregate en Atlas)")
+        h += tabla(["Estado", "Usuarios"], [[e["estado"], num(e["usuarios"])] for e in us["por_estado"]],
+                   [0.6, 0.4], numericas=(1,), titulo="Estados con más usuarios")
+        ocupado = us["uso_mb_despues"] - us["uso_mb_antes"]
+        h.append(P(f"La carga ocupó {ocupado:.1f} MB entre datos e índices, unos {ocupado * 1024 ** 2 / total:.0f} bytes "
+                   f"por usuario; con ese valor se estima el espacio antes de insertar. El plan gratuito limita la "
+                   f"velocidad de escritura: {num(us['docs_por_segundo'])} documentos por segundo es el promedio de los "
+                   f"{us['bloques']} bloques desde una conexión doméstica."))
+        h.append(codigo(f"""
+$ bash examen-u3-logistica/ejecutar.sh usuarios
+Conectando con MongoDB (base {us['base']}, colección {us['coleccion']})…
+Servidor MongoDB {us['servidor'].split('-')[0]} · espacio usado en el clúster: {us['uso_mb_antes']:.1f} MB de 512 MB
+Índices listos: folio_unico, correo_unico, tipo_folio, lote.
+  bloque  1/20 ·   5,000 / 100,000 usuarios · 794 docs/s
+  …
+  bloque 20/20 · 100,000 / 100,000 usuarios · {num(us['docs_por_segundo'])} docs/s
+Verificación: {num(us['lote_total'])} usuarios del lote «{us['lote']}» en la colección.
+Inserción terminada en {us['segundos']:.1f} s ({num(us['docs_por_segundo'])} docs/s).""", "Bitácora de la carga (resumida)"))
+    else:
+        h.append(nota(f"Todavía no hay resultados: ejecuta {C('ejecutar.sh usuarios')} y vuelve a generar este manual.",
+                      "aviso"))
+
+    # ------------------------------------------------------------------ 10
+    h += capitulo(10, "Orquestación y tareas en segundo plano", "Cómo se ejecutan las actividades desde la consola "
                   "y desde la web.")
-    h += seccion("9.1 pipeline.py")
+    h += seccion("10.1 pipeline.py")
     h += tabla(["Elemento", "Descripción"], [
         [C("ACTIVIDADES"), "Diccionario con número, nombre, tipo y archivos que prueban que cada actividad está completa."],
         [C("estado(rutas)"), "Para cada actividad: completa si tiene sección en metricas.json y existen sus archivos."],
         [C("ejecutar_actividad(clave, …)"), "Fija las semillas y ejecuta una actividad; lee los datos de disco si no se le pasan."],
         [C("ejecutar_todo(…)"), "Las cinco actividades en orden, pasando el DataFrame en memoria; omite la CNN sin PyTorch."],
         [C("Tarea"), "Dataclass con id, estado (en_curso, completada, error), bitácora y tiempos."],
-        [C("GestorTareas"), "Inicia una tarea a la vez en un hilo daemon y conserva las últimas 12."],
+        [C("GestorTareas"), "Inicia una tarea a la vez en un hilo daemon (una actividad, «todo» o la carga de "
+                            "usuarios) y conserva las últimas 12."],
     ], [0.32, 0.68])
-    h += seccion("9.2 Secuencia de una tarea desde la web")
+    h += seccion("10.2 Secuencia de una tarea desde la web")
     h.append(diagrama_secuencia(["Navegador (app.js)", "Flask (rutas.py)", "GestorTareas", "Hilo de trabajo"], [
         (0, 1, "POST /api/tareas", False),
         (1, 2, "iniciar(actividad, envios, epocas)", False),
@@ -432,28 +565,29 @@ retraso    = 1  si  U(0, 1) < P(retraso),  0 en otro caso"""))
     h.append(nota("Las tareas viven en la memoria del proceso: si se reinicia el servidor, la bitácora se pierde (los "
                   "resultados ya guardados no). Por eso el servidor debe ejecutarse con un solo proceso.", "aviso"))
 
-    # ------------------------------------------------------------------ 10
-    h += capitulo(10, "Capa web", "Servidor Flask, API JSON, seguridad y diseño de la interfaz.")
-    h += seccion("10.1 Fábrica de la aplicación")
+    # ------------------------------------------------------------------ 11
+    h += capitulo(11, "Capa web", "Servidor Flask, API JSON, seguridad y diseño de la interfaz.")
+    h += seccion("11.1 Fábrica de la aplicación")
     h.append(P(f"{C('crear_app(rutas, gestor, pruebas)')} crea la aplicación con la configuración de sesión, registra "
                "el blueprint, los filtros de formato (entero, decimal, porcentaje y fecha en español), el procesador de "
                "contexto que genera el token CSRF y la función imagen() que agrega la fecha del archivo a la URL para "
                "evitar la caché, y los encabezados de seguridad de cada respuesta."))
-    h += seccion("10.2 Rutas")
+    h += seccion("11.2 Rutas")
     h += tabla(["Método", "Ruta", "Descripción"], [
         ["GET", C("/"), "Panel general: indicadores, flujo y ejecución completa."],
         ["GET", C("/datos") + ", " + C("/random-forest") + ", " + C("/kmeans"), "Páginas de las actividades 1, 2 y 3."],
         ["GET", C("/cnn") + ", " + C("/verificacion") + ", " + C("/documentacion"), "Actividades 4 y 5 y documentación."],
+        ["GET", C("/usuarios?q=&tipo=&pagina="), "Indicadores de la carga y consulta paginada en Atlas."],
         ["GET", C("/resultados/<nombre>"), "Gráficas y CSV permitidos (lista blanca); el resto responde 404."],
         ["GET", C("/documentos/<nombre>"), "Manuales en PDF."],
-        ["POST", C("/api/tareas"), "Inicia una actividad o «todo» (202, 400 o 409)."],
+        ["POST", C("/api/tareas"), "Inicia una actividad, «todo» o «usuarios» (202, 400 o 409)."],
         ["GET", C("/api/tareas/actual"), "Estado y bitácora de la tarea actual."],
         ["GET", C("/api/estado"), "Actividades completas."],
         ["POST", C("/api/prediccion"), "Predicción de retraso de un envío."],
         ["POST", C("/api/cnn/prediccion"), "Reconoce de 1 a 10 dígitos dibujados."],
         ["GET", C("/api/cnn/muestras"), "Clasifica 5 imágenes aleatorias de MNIST."],
     ], [0.1, 0.42, 0.48], titulo="Rutas de la aplicación")
-    h += seccion("10.3 Contratos de la API")
+    h += seccion("11.3 Contratos de la API")
     h.append(codigo("""
 POST /api/prediccion        encabezado X-CSRF-Token
 {"distancia_km": 380, "peso_kg": 12, "trafico": 5, "preparacion_horas": 2.5, "paquetes": 4}
@@ -485,6 +619,9 @@ POST /api/tareas
 409 Conflict
 {"ok": false, "mensaje": "Ya se está ejecutando «Ejecutar todo». Espera a que termine."}
 
+POST /api/tareas
+{"actividad": "usuarios"}                              "cantidad" opcional: 100 a 200,000
+
 POST /api/cnn/prediccion
 {"imagenes": ["data:image/png;base64,…", …]}          una imagen por casilla (1 a 10)
 
@@ -494,20 +631,24 @@ POST /api/cnn/prediccion
                  "vista": "data:image/png;base64,…"},
                 …]}                                     null en las casillas vacías""",
                     "Tareas y lector de dígitos"))
-    h += seccion("10.4 Seguridad")
+    h += seccion("11.4 Seguridad")
     h += tabla(["Medida", "Implementación"], [
         ["Política de seguridad de contenido", f"{C('default-src')} y {C('script-src')} solo 'self'; imágenes 'self' y data:; "
                                                 f"{C('frame-ancestors')} 'none'. No hay scripts ni estilos en línea."],
         ["Protección CSRF", f"Token aleatorio de 32 bytes por sesión; los POST deben enviarlo en {C('X-CSRF-Token')} "
                             f"y se compara con {C('hmac.compare_digest')}."],
         ["Cookie de sesión", "HttpOnly y SameSite=Strict; clave secreta aleatoria o tomada de SECRET_KEY."],
-        ["Validación de entradas", "Tipos, rangos y enteros de cada variable; envíos de 1,000 a 3,000,000; épocas de 1 a 20."],
+        ["Validación de entradas", "Tipos, rangos y enteros de cada variable; envíos de 1,000 a 3,000,000; épocas de 1 a 20; "
+                                   "usuarios de 100 a 200,000."],
+        ["Credenciales de Atlas", f"En {C('.env')}, fuera del repositorio; la contraseña se codifica con {C('quote_plus')} "
+                                  "y nunca aparece en la interfaz ni en la bitácora."],
+        ["Búsqueda de usuarios", f"Texto de 80 caracteres como máximo y escapado con {C('re.escape')}; el tipo sale de una lista cerrada."],
         ["Límites de tamaño", "Peticiones de 4 MB como máximo; imágenes de 2 MB y 1 megapíxel; 10 imágenes por petición."],
         ["Archivos", "Solo se sirven nombres de una lista blanca; no hay rutas construidas con texto del usuario."],
         ["Exposición", "Escucha en 127.0.0.1 por omisión, sin modo debug ni recargador."],
         ["Otros encabezados", "X-Content-Type-Options: nosniff, Referrer-Policy: same-origin y Cache-Control: no-store en HTML y JSON."],
     ], [0.3, 0.7], titulo="Medidas de seguridad")
-    h += seccion("10.5 Interfaz")
+    h += seccion("11.5 Interfaz")
     h.append(P(f"Las plantillas heredan de {C('base.html')} (menú lateral, encabezado, bitácora flotante) y usan "
                f"macros de {C('macros.html')} para indicadores, gráficas, botones de tarea y estados vacíos. "
                f"{C('estilos.css')} define la paleta con variables CSS y tres puntos de quiebre (1240, 980 y 620 px). "
@@ -521,10 +662,10 @@ POST /api/cnn/prediccion
     h.append(P("Accesibilidad: navegación con aria-current, regiones aria-live para resultados y bitácora, foco "
                "visible, textos alternativos en las gráficas y respeto a prefers-reduced-motion."))
 
-    # ------------------------------------------------------------------ 11
-    h += capitulo(11, "Resultados y rendimiento", f"Ejecución completa con {num(d['total'])} envíos y "
+    # ------------------------------------------------------------------ 12
+    h += capitulo(12, "Resultados y rendimiento", f"Ejecución completa con {num(d['total'])} envíos y "
                   f"{red.get('epocas', cfg.EPOCAS_CNN)} épocas en CPU.")
-    h += seccion("11.1 Resumen de resultados")
+    h += seccion("12.1 Resumen de resultados")
     h += tabla(["Actividad", "Indicador", "Resultado"], [
         ["1 · Datos", "Envíos con retraso", f"{num(d['distribucion']['1'])} ({d['porcentaje_retrasos']:.2f} %)"],
         ["2 · Random Forest", "Exactitud / F1 / AUC", f"{pct(rf['accuracy'])} / {rf['f1']:.4f} / {rf['auc']:.4f}"],
@@ -532,8 +673,10 @@ POST /api/cnn/prediccion
         ["3 · K-Means", "Silueta / inercia", f"{km['silueta']:.3f} / {num(km['inercia'])}"],
         ["4 · CNN", "Exactitud en prueba", pct(red["exactitud"]) if red else "—"],
         ["5 · Verificación", "Comprobaciones correctas", f"{ver['correctas']} de {ver['total']}"],
+        ["Usuarios", "Inserción en MongoDB Atlas",
+         f"{num(us['lote_total'])} en {us['segundos']:.1f} s ({num(us['docs_por_segundo'])} docs/s)" if us else "—"],
     ], [0.24, 0.34, 0.42], titulo="Resultados principales")
-    h += seccion("11.2 Tiempos y recursos")
+    h += seccion("12.2 Tiempos y recursos")
     medicion = contexto["medicion"]
     h += tabla(["Etapa", "Tiempo", "Observación"], [
         ["Generación de datos", f"{d['segundos_total']:.1f} s", f"Incluye CSV de {d['tamano_csv_mb']:.0f} MB y gráficas."],
@@ -541,37 +684,42 @@ POST /api/cnn/prediccion
         ["K-Means", f"{km['segundos_total']:.1f} s", f"Ajuste {km['segundos_entrenamiento']:.1f} s; el resto es silueta, codo, PCA y CSV."],
         ["Red convolucional", f"{red.get('segundos_entrenamiento', 0) / 60:.1f} min", "5 épocas con 8 hilos de CPU."],
         ["Verificación", f"{ver['segundos']:.1f} s", "Con los datos en caché."],
+        ["Inserción de usuarios", f"{us['segundos']:.1f} s" if us else "—", "Tarea aparte; depende de la red y del plan de Atlas."],
         ["<b>Proceso completo</b>", f"<b>{medicion['total']}</b>", f"Memoria máxima {medicion['memoria']}."],
     ], [0.26, 0.27, 0.47], resaltar_ultima=True)
     h += tabla(["Archivo", "Tamaño"], [[C(nombre), tamano] for nombre, tamano in contexto["archivos"]],
                [0.6, 0.4], numericas=(1,), titulo="Archivos generados")
 
-    # ------------------------------------------------------------------ 12
-    h += capitulo(12, "Instalación y despliegue", "Preparar el entorno, ejecutar y publicar el sistema.")
-    h += seccion("12.1 Requisitos")
+    # ------------------------------------------------------------------ 13
+    h += capitulo(13, "Instalación y despliegue", "Preparar el entorno, ejecutar y publicar el sistema.")
+    h += seccion("13.1 Requisitos")
     h.append(vinetas(["WSL con Ubuntu 22.04 o superior (o Linux) y Python 3.10 o superior.",
                       "8 GB de RAM para 1,000,000 de envíos; unos 2 GB de disco con PyTorch.",
-                      "Internet para instalar bibliotecas y descargar MNIST la primera vez."]))
-    h += seccion("12.2 Instalación")
+                      "Internet para instalar bibliotecas y descargar MNIST la primera vez.",
+                      "Para el módulo de usuarios: un clúster de MongoDB Atlas (el plan gratuito M0 basta) con tu IP "
+                      "autorizada en Network Access."]))
+    h += seccion("13.2 Instalación")
     h.append(codigo("""
 cd ~/universidad/fundamentos-ia
 python3 -m venv examen-u3-logistica/.venv
 examen-u3-logistica/.venv/bin/python -m pip install torch torchvision \\
     --index-url https://download.pytorch.org/whl/cpu
-examen-u3-logistica/.venv/bin/python -m pip install -r examen-u3-logistica/requirements.txt""", "Terminal de WSL"))
+examen-u3-logistica/.venv/bin/python -m pip install -r examen-u3-logistica/requirements.txt
+cp examen-u3-logistica/.env.example examen-u3-logistica/.env     # y escribe tus datos de Atlas""", "Terminal de WSL"))
     h.append(nota("La versión CPU de PyTorch pesa unos 200 MB, frente a más de 2 GB de la versión con CUDA. Sin PyTorch "
                   "el sistema funciona y omite la Actividad 4.", "consejo"))
-    h += seccion("12.3 Ejecución")
+    h += seccion("13.3 Ejecución")
     h += tabla(["Comando", "Acción"], [
         [C("bash examen-u3-logistica/ejecutar.sh web"), f"Servidor web en http://127.0.0.1:{cfg.PUERTO}."],
         [C("bash examen-u3-logistica/ejecutar.sh consola [opciones]"), f"{C('main.py')}: --envios, --epocas, --sin-cnn, --solo."],
+        [C("bash examen-u3-logistica/ejecutar.sh usuarios [cantidad]"), f"Inserta {num(cfg.TOTAL_USUARIOS)} usuarios en Atlas (o verifica la carga)."],
         [C("bash examen-u3-logistica/ejecutar.sh pruebas"), "Pruebas automáticas con unittest."],
         [C("bash examen-u3-logistica/ejecutar.sh manuales"), "Vuelve a generar estos PDF con las métricas actuales."],
     ], [0.55, 0.45])
     h.append(P(f"{C('ejecutar.sh')} elige el intérprete en este orden: {C('LOGISTICA_PYTHON')}, el entorno "
                f"{C('.venv')} del examen y el del repositorio. Desde WSL, el navegador de Windows llega al servidor por "
                f"{C('localhost')}."))
-    h += seccion("12.4 Publicación en una red")
+    h += seccion("13.4 Publicación en una red")
     h.append(vinetas([
         f"Define {C('SECRET_KEY')} para que las sesiones sobrevivan a reinicios y {C('LOGISTICA_HOST=0.0.0.0')} para "
         "aceptar otros equipos.",
@@ -580,10 +728,11 @@ examen-u3-logistica/.venv/bin/python -m pip install -r examen-u3-logistica/requi
         "Coloca un proxy con HTTPS delante si se expone fuera de la red local.",
     ]))
 
-    # ------------------------------------------------------------------ 13
-    h += capitulo(13, "Pruebas automáticas", f"{contexto['pruebas_total']} pruebas con unittest; corren con o sin PyTorch.")
+    # ------------------------------------------------------------------ 14
+    h += capitulo(14, "Pruebas automáticas", f"{contexto['pruebas_total']} pruebas con unittest; corren sin PyTorch y sin tocar Atlas.")
     h.append(P(f"Las pruebas de modelos y web comparten un proyecto temporal de 5,000 envíos que se entrena una sola vez "
-               f"({C('tests/utilidades.py')}), así se ejecutan en menos de 20 segundos sin modificar los datos reales."))
+               f"({C('tests/utilidades.py')}), así se ejecutan en menos de 20 segundos sin modificar los datos reales. "
+               f"Las de usuarios usan {C('mongomock')}, una base MongoDB en memoria; si no está instalado, se omiten."))
     descripciones = {
         "test_generacion": "Reproduce el Bloque 2 del original instrucción por instrucción y compara; rangos, tipos, "
                            "semillas, sigmoide y límites.",
@@ -591,6 +740,7 @@ examen-u3-logistica/.venv/bin/python -m pip install -r examen-u3-logistica/requi
                         "detección de datos corruptos.",
         "test_cnn": "Preprocesamiento (vacío, centrado, fondo oscuro), imágenes inválidas y arquitectura de 421,642 parámetros.",
         "test_web": "Páginas, encabezados de seguridad, lista blanca de archivos, CSRF, validación, predicción y tareas.",
+        "test_usuarios": "Generación determinista, bloques, reanudación, límite de espacio, búsqueda, paginación y página web.",
     }
     h += tabla(["Archivo", "Pruebas", "Qué verifica"],
                [[C(f"tests/{modulo}.py"), str(n), descripciones.get(modulo, "")] for modulo, n in contexto["pruebas"].items()],
@@ -605,9 +755,9 @@ OK""", "Resultado esperado"))
                "sin dependencias de npm): genera predicciones, dibuja el código 44100 con eventos reales del ratón, lanza "
                "una verificación y guarda las capturas del manual de usuario."))
 
-    # ------------------------------------------------------------------ 14
-    h += capitulo(14, "Mantenimiento y mejoras", "Cómo modificar el sistema y qué limitaciones conocer.")
-    h += seccion("14.1 Tareas frecuentes")
+    # ------------------------------------------------------------------ 15
+    h += capitulo(15, "Mantenimiento y mejoras", "Cómo modificar el sistema y qué limitaciones conocer.")
+    h += seccion("15.1 Tareas frecuentes")
     h += tabla(["Quiero…", "Dónde"], [
         ["Cambiar hiperparámetros", f"{C('configuracion.py')}: PARAMETROS_RF, N_CLUSTERS, EPOCAS_CNN…"],
         ["Cambiar la regla de generación", f"{C('INTERCEPTO')}, {C('COEFICIENTES')} y {C('RANGOS')}; los datos dejarán de "
@@ -615,10 +765,13 @@ OK""", "Resultado esperado"))
         ["Agregar una comprobación", f"Una llamada a {C('_comprobar')} en {C('verificacion.py')}."],
         ["Agregar una actividad", f"Módulo con entrenar(), entrada en {C('ACTIVIDADES')}, rama en "
                                   f"{C('ejecutar_actividad')}, plantilla y ruta en {C('web/rutas.py')}."],
+        ["Cambiar la carga de usuarios", f"{C('TOTAL_USUARIOS')}, {C('BLOQUE_USUARIOS')} y {C('LOTE_USUARIOS')} en "
+                                         f"{C('configuracion.py')}."],
+        ["Borrar los usuarios cargados", f"En Atlas: {C('db.usuarios.deleteMany({lote: \'carga_masiva_logistica\'})')}."],
         ["Actualizar manuales", f"{C('node docs/capturar_pantallas.mjs')} con la web activa y luego "
                                 f"{C('ejecutar.sh manuales')}."],
     ], [0.3, 0.7])
-    h += seccion("14.2 Limitaciones")
+    h += seccion("15.2 Limitaciones")
     h.append(vinetas([
         "Los datos son sintéticos con variables independientes: los modelos aprenden la regla de simulación, no "
         "patrones reales de la empresa.",
@@ -627,13 +780,16 @@ OK""", "Resultado esperado"))
         "MNIST contiene dígitos limpios y centrados; guías reales requerirían segmentar los dígitos y reentrenar con "
         "ejemplos de la empresa.",
         "Las tareas en segundo plano no persisten si se reinicia el servidor.",
+        f"El plan gratuito de Atlas escribe a unos {num(us['docs_por_segundo']) if us else '900'} documentos por segundo "
+        "y admite 512 MB en total; la búsqueda de texto libre recorre toda la colección.",
     ]))
-    h += seccion("14.3 Mejoras propuestas")
+    h += seccion("15.3 Mejoras propuestas")
     h.append(vinetas([
         "Calibrar las probabilidades (CalibratedClassifierCV) y ajustar el umbral según el costo de un retraso.",
         "Probar Gradient Boosting o HistGradientBoosting, más ligeros que el bosque actual.",
         "Usar MiniBatchKMeans y elegir k con criterios de negocio además del codo.",
         "Aumentar datos para la CNN (rotaciones y grosores) y leer la guía completa con segmentación automática.",
-        "Guardar el historial de predicciones en una base de datos (por ejemplo MongoDB) para monitorear el modelo.",
+        "Guardar el historial de predicciones en MongoDB, junto a los usuarios, para monitorear el modelo.",
+        "Usar Atlas Search (índice de texto) para buscar usuarios entre millones de documentos.",
     ]))
     return h

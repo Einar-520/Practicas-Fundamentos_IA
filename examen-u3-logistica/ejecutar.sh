@@ -2,6 +2,7 @@
 # Sistema Inteligente de Distribución · Logística Mexicana S.A. de C.V.
 #   bash examen-u3-logistica/ejecutar.sh web                 interfaz web (puerto 5310)
 #   bash examen-u3-logistica/ejecutar.sh consola [opciones]  las 5 actividades en la terminal
+#   bash examen-u3-logistica/ejecutar.sh usuarios [cantidad] 100,000 usuarios en MongoDB Atlas
 #   bash examen-u3-logistica/ejecutar.sh pruebas             pruebas automáticas
 #   bash examen-u3-logistica/ejecutar.sh manuales            genera los PDF de docs/
 # Intérprete: $LOGISTICA_PYTHON, luego .venv del examen, luego .venv del repositorio.
@@ -23,9 +24,10 @@ cd "$directorio"
 case "$accion" in
   web)      exec "$interprete" app.py "$@" ;;
   consola)  exec "$interprete" main.py "$@" ;;
+  usuarios) exec "$interprete" main.py --usuarios "$@" ;;
   pruebas)  exec "$interprete" -m unittest -v "$@" ;;
   manuales) exec "$interprete" docs/generar_manuales.py "$@" ;;
   *)
-    echo "Uso: bash examen-u3-logistica/ejecutar.sh web|consola|pruebas|manuales [opciones]"
+    echo "Uso: bash examen-u3-logistica/ejecutar.sh web|consola|usuarios|pruebas|manuales [opciones]"
     exit 2 ;;
 esac

@@ -4,6 +4,9 @@ modelos/
 resultados/envios_segmentados.csv
 resultados/*.tmp
 
+# Credenciales de MongoDB Atlas (se usa .env.example como plantilla)
+.env
+
 .venv/
 __pycache__/
 *.py[cod]

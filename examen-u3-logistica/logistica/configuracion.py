@@ -93,6 +93,22 @@ TASA_APRENDIZAJE = 0.001
 MEDIA_MNIST = 0.1307
 DESVIACION_MNIST = 0.3081
 
+# ---------------------------------------------------------------------------
+# Módulo de usuarios: carga masiva en MongoDB Atlas
+# ---------------------------------------------------------------------------
+# Las credenciales se leen de examen-u3-logistica/.env (MONGO_USER, MONGO_PASSWORD,
+# MONGO_CLUSTER o MONGODB_URI); el archivo no se versiona.
+ARCHIVO_ENV = RAIZ / ".env"
+TOTAL_USUARIOS = 100_000
+BLOQUE_USUARIOS = 5_000          # documentos por insert_many (un viaje a Atlas)
+LOTE_USUARIOS = "carga_masiva_logistica"
+BASE_MONGO = os.getenv("LOGISTICA_DB", "logistica_ia")
+COLECCION_USUARIOS = "usuarios"
+LIMITE_ATLAS_MB = 400            # margen de seguridad: el clúster gratuito (M0) admite 512 MB
+BYTES_POR_USUARIO = 450          # documento + índices: 100,000 usuarios ocuparon 43 MB en Atlas
+USUARIOS_POR_PAGINA = 25
+TIEMPO_ESPERA_MONGO_MS = 6_000
+
 
 @dataclass(frozen=True)
 class Rutas:

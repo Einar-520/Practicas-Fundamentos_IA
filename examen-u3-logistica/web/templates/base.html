@@ -17,6 +17,7 @@
   ("web.kmeans", "K-Means", "03", "kmeans"),
   ("web.cnn", "Red convolucional", "04", "cnn"),
   ("web.verificacion", "Verificación", "05", "verificacion"),
+  ("web.usuarios_pagina", "Usuarios · Atlas", "06", "usuarios"),
   ("web.documentacion", "Documentación", "", None),
 ] %}
 <div class="marco">
@@ -30,7 +31,7 @@
         <a href="{{ url_for(ruta) }}" class="{{ 'activo' if endpoint == ruta }}"{% if endpoint == ruta %} aria-current="page"{% endif %}>
           <span class="menu-num">{{ numero or '•' }}</span>
           <span class="menu-texto">{{ texto }}</span>
-          {% if clave and estado is defined %}<span class="punto {{ 'listo' if estado[clave].completa else 'pendiente' }}" title="{{ 'Completa' if estado[clave].completa else 'Pendiente' }}"></span>{% endif %}
+          {% if clave and estado is defined %}{% set listo = estado[clave].completa if clave in estado else (m is defined and clave in m) %}<span class="punto {{ 'listo' if listo else 'pendiente' }}" title="{{ 'Completa' if listo else 'Pendiente' }}"></span>{% endif %}
         </a>
       {% endfor %}
     </nav>
@@ -53,7 +54,7 @@
     </main>
     <footer class="pie">
       <span>{{ cfg.SISTEMA }} · {{ cfg.EMPRESA }}</span>
-      <span>Flask · scikit-learn · PyTorch · pandas · {{ anio }}</span>
+      <span>Flask · scikit-learn · PyTorch · MongoDB · {{ anio }}</span>
     </footer>
   </div>
 </div>

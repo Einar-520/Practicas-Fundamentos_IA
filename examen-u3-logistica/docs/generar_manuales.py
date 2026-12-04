@@ -58,6 +58,7 @@ def versiones(metricas: dict) -> dict:
     v = {k: registradas.get(k) or actuales.get(k) or "—" for k in actuales}
     v["torch"] = f"{v['torch']} / {v['torchvision']}"
     v["matplotlib"] = f"{v['matplotlib']} / {v['seaborn']}"
+    v["pymongo"] = f"{v['pymongo']} / {v['python-dotenv']}"
     v["reportlab"] = metadata.version("reportlab")
     return v
 

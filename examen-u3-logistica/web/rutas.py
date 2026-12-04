@@ -7,15 +7,22 @@ from __future__ import annotations
 
 import binascii
 import hmac
+import json
 import math
 
 import pandas as pd
 from flask import (Blueprint, abort, current_app, jsonify, render_template, request,
                    send_from_directory, session)
 
-from logistica import agrupamiento, almacen, bosque_aleatorio, pipeline, red_convolucional
+from logistica import agrupamiento, almacen, bosque_aleatorio, pipeline, red_convolucional, usuarios
 from logistica import configuracion as cfg
 from logistica.generacion_datos import probabilidad_teorica, puntuacion_riesgo
+
+try:
+    from pymongo.errors import PyMongoError
+except ImportError:   # sin pymongo la página de usuarios explica qué instalar
+    class PyMongoError(Exception):
+        pass
 
 bp = Blueprint("web", __name__)
 
@@ -62,6 +69,7 @@ MODULOS = [
     ("logistica/agrupamiento.py", "Actividad 3", "K-Means, silueta, codo, PCA y nombres de clusters."),
     ("logistica/red_convolucional.py", "Actividad 4", "CNN en PyTorch y lectura de dígitos dibujados."),
     ("logistica/verificacion.py", "Actividad 5", "Las 4 validaciones originales y 12 adicionales."),
+    ("logistica/usuarios.py", "Usuarios", "Inserta 100,000 usuarios en MongoDB Atlas por bloques y los consulta."),
     ("logistica/pipeline.py", "Orquestación", "Ejecuta las actividades y las tareas en segundo plano."),
     ("logistica/almacen.py", "Persistencia", "metricas.json y lectura de CSV con caché."),
     ("logistica/graficas.py", "Visualización", "Gráficas de matplotlib y seaborn."),
@@ -80,6 +88,11 @@ def _rutas() -> cfg.Rutas:
 
 def _gestor() -> pipeline.GestorTareas:
     return current_app.extensions["gestor"]
+
+
+def _coleccion_usuarios():
+    fabrica = current_app.extensions.get("usuarios")
+    return fabrica() if fabrica else usuarios.coleccion()
 
 
 def _error(mensaje: str, codigo: int = 400):
@@ -197,6 +210,45 @@ def verificacion():
     return render_template("verificacion.html", **_contexto())
 
 
+@bp.get("/usuarios")
+def usuarios_pagina():
+    texto = request.args.get("q", "").strip()[:80]
+    tipo = request.args.get("tipo", "")
+    tipo = tipo if tipo in usuarios.TIPOS else ""
+    try:
+        pagina = max(1, int(request.args.get("pagina", 1)))
+    except ValueError:
+        pagina = 1
+    consulta, error, sin_configuracion = None, None, False
+    try:
+        consulta = usuarios.buscar(_coleccion_usuarios(), texto, tipo, pagina)
+    except usuarios.ConfiguracionFaltante as exc:
+        error, sin_configuracion = str(exc), True
+    except ImportError:
+        error, sin_configuracion = 'Falta la biblioteca pymongo: instálala con python -m pip install "pymongo[srv]".', True
+    except PyMongoError as exc:
+        error = ("No se pudo consultar MongoDB Atlas. Revisa la conexión a internet y que tu IP esté "
+                 f"autorizada en Network Access ({type(exc).__name__}).")
+    contexto = _contexto()
+    ejemplo = contexto["m"].get("usuarios", {}).get("ejemplo")
+    return render_template(
+        "usuarios.html", consulta=consulta, error_mongo=error, sin_configuracion=sin_configuracion,
+        texto=texto, tipo=tipo, tipos=usuarios.TIPOS, ciudades=len({c[0] for c in usuarios.CIUDADES}),
+        numeros=ventana_paginas(consulta["pagina"], consulta["paginas"]) if consulta else [],
+        ejemplo_json=json.dumps(ejemplo, indent=2, ensure_ascii=False) if ejemplo else None, **contexto)
+
+
+def ventana_paginas(pagina: int, paginas: int, vecinas: int = 2) -> list[int | None]:
+    """Números de página a mostrar: la primera, la última y las cercanas; None marca un hueco."""
+    numeros = sorted({1, paginas, *range(max(1, pagina - vecinas), min(paginas, pagina + vecinas) + 1)})
+    salida: list[int | None] = []
+    for numero in numeros:
+        if salida and numero - salida[-1] > 1:
+            salida.append(None)
+        salida.append(numero)
+    return salida
+
+
 @bp.get("/documentacion")
 def documentacion():
     rutas = _rutas()
@@ -237,17 +289,18 @@ def api_iniciar_tarea():
         return respuesta
     datos = request.get_json(silent=True) or {}
     actividad = datos.get("actividad")
-    if actividad != "todo" and actividad not in pipeline.ACTIVIDADES:
+    if actividad not in ("todo", "usuarios") and actividad not in pipeline.ACTIVIDADES:
         return _error("Actividad desconocida.")
     if actividad == "cnn" and not red_convolucional.torch_disponible():
         return _error("PyTorch no está instalado en este entorno: la CNN no se puede entrenar.", 409)
     try:
         envios = _entero(datos.get("envios"), "Envíos", cfg.MINIMO_ENVIOS, cfg.MAXIMO_ENVIOS)
         epocas = _entero(datos.get("epocas"), "Épocas", 1, 20)
+        cantidad = _entero(datos.get("cantidad"), "Usuarios", 100, 200_000)
     except ValueError as exc:
         return _error(str(exc))
     try:
-        tarea = _gestor().iniciar(actividad, envios=envios, epocas=epocas)
+        tarea = _gestor().iniciar(actividad, envios=envios, epocas=epocas, cantidad=cantidad)
     except RuntimeError as exc:
         return _error(str(exc), 409)
     return jsonify(ok=True, tarea=tarea.como_dict()), 202

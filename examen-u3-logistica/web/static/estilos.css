@@ -146,11 +146,11 @@ img { max-width: 100%; display: block; }
 .campos-linea { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 label { display: grid; gap: 5px; font-size: .84rem; font-weight: 600; color: var(--tinta); }
 label small { font-weight: 400; }
-input[type="number"] {
+input[type="number"], input[type="search"], select {
   width: 100%; font: 500 .95rem var(--fuente); color: var(--texto); padding: 9px 11px;
   border: 1px solid var(--borde-fuerte); border-radius: 9px; background: var(--superficie);
 }
-input[type="number"]:focus { border-color: var(--verde); outline: 3px solid rgba(31, 122, 95, .18); }
+input[type="number"]:focus, input[type="search"]:focus, select:focus { border-color: var(--verde); outline: 3px solid rgba(31, 122, 95, .18); }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; }
 .kpi {
@@ -395,6 +395,32 @@ input[type="range"] { width: 100%; accent-color: var(--verde); height: 24px; }
 .aviso-flotante { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: .9rem; z-index: 40; box-shadow: var(--sombra); max-width: calc(100vw - 32px); }
 .aviso-flotante.error { background: var(--rojo); }
 
+/* ---------- Usuarios (MongoDB Atlas) ---------- */
+.alerta.rojo { background: var(--rojo-claro); border-color: #ecc0c0; color: #7a2427; }
+.conexion { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--suave); }
+.conexion::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 3px var(--verde-claro); }
+.conexion.sin::before { background: var(--rojo); box-shadow: 0 0 0 3px var(--rojo-claro); }
+.carga-pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; counter-reset: carga; }
+.carga-pasos li { counter-increment: carga; background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; font-size: .84rem; color: var(--suave); }
+.carga-pasos li::before { content: counter(carga, decimal-leading-zero); display: block; font: 700 .9rem var(--mono); color: var(--verde); margin-bottom: 4px; }
+.carga-pasos strong { display: block; color: var(--tinta); font-size: .9rem; margin-bottom: 2px; }
+.filtros { display: grid; grid-template-columns: minmax(0, 1fr) 190px auto auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.filtros .boton { height: 41px; }
+.tabla td.usuario { min-width: 220px; }
+.tabla td.sin-corte, .tabla .sin-corte { white-space: nowrap; }
+.barras.anchas li { grid-template-columns: 150px minmax(0, 1fr) 72px; }
+.usuario-nombre { display: block; font-weight: 600; color: var(--tinta); }
+.usuario-empresa { display: block; font-size: .78rem; color: var(--suave); }
+.folio { font: 600 .8rem var(--mono); color: var(--tinta-2); white-space: nowrap; }
+.paginacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: .86rem; color: var(--suave); }
+.paginacion nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.paginacion a, .paginacion span.actual { min-width: 38px; text-align: center; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--borde-fuerte); color: var(--tinta); text-decoration: none; font-weight: 600; background: var(--superficie); }
+.paginacion a:hover { border-color: var(--verde); color: var(--verde); }
+.paginacion span.actual { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.paginacion span.hueco { padding: 7px 2px; }
+.tabla-envoltura.separada { margin-top: 18px; }
+.muestra-doc { font: .8rem/1.55 var(--mono); background: #10231f; color: #cfe7dd; border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 0; }
+
 /* ---------- Adaptación a pantallas ---------- */
 @media (max-width: 1240px) {
   .flujo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -414,6 +440,8 @@ input[type="range"] { width: 100%; accent-color: var(--verde); height: 24px; }
   .portada { grid-template-columns: 1fr; padding: 22px; }
   .dos-columnas, .graficas, .graficas.tres, .clusters, .manuales { grid-template-columns: 1fr; }
   .flujo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .carga-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filtros { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 620px) {
   body { font-size: 14px; }

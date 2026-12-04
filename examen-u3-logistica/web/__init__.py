@@ -17,7 +17,9 @@ CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src '
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 
-def crear_app(rutas: Rutas = RUTAS, gestor: GestorTareas | None = None, pruebas: bool = False) -> Flask:
+def crear_app(rutas: Rutas = RUTAS, gestor: GestorTareas | None = None, pruebas: bool = False,
+              coleccion_usuarios=None) -> Flask:
+    """`coleccion_usuarios`: función que devuelve la colección de MongoDB (None = Atlas)."""
     raiz = Path(__file__).resolve().parent
     app = Flask(__name__, template_folder=str(raiz / "templates"), static_folder=str(raiz / "static"))
     app.config.update(
@@ -29,7 +31,8 @@ def crear_app(rutas: Rutas = RUTAS, gestor: GestorTareas | None = None, pruebas:
         TESTING=pruebas,
         RUTAS=rutas,
     )
-    app.extensions["gestor"] = gestor or GestorTareas(rutas)
+    app.extensions["usuarios"] = coleccion_usuarios
+    app.extensions["gestor"] = gestor or GestorTareas(rutas, coleccion_usuarios)
 
     @app.after_request
     def proteger(respuesta):
@@ -74,6 +77,23 @@ def crear_app(rutas: Rutas = RUTAS, gestor: GestorTareas | None = None, pruebas:
             return f"{float(valor) * 100:.{cifras}f} %"
         except (TypeError, ValueError):
             return "—"
+
+    @app.template_filter("dia")
+    def dia(valor):
+        try:
+            momento = datetime.fromisoformat(str(valor))
+        except ValueError:
+            return "—"
+        return f"{momento.day} {MESES[momento.month - 1]} {momento.year}"
+
+    @app.template_filter("telefono")
+    def telefono(valor):
+        """5512345678 -> 55 1234 5678 · 9994137575 -> 999 413 7575 (lada de 2 o 3 dígitos)."""
+        numero = str(valor or "")
+        if len(numero) != 10 or not numero.isdigit():
+            return numero or "—"
+        lada = 2 if numero[:2] in ("55", "33", "81") else 3
+        return f"{numero[:lada]} {numero[lada:lada + 4 - (lada == 3)]} {numero[lada + 4 - (lada == 3):]}"
 
     @app.template_filter("fecha")
     def fecha(valor):
