@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Panel general</h1>
+<div class="cards">
+  <div class="card"><div class="n">{{ activos }}</div>Empleados activos</div>
+  <div class="card"><div class="n">{{ presentes }}</div>Asistencias de hoy</div>
+  <div class="card"><div class="n">{{ pendientes }}</div>Permisos pendientes</div>
+  <div class="card"><div class="n">${{ "{:,.2f}".format(nomina) }}</div>Nómina mensual</div>
+</div>
+{% endblock %}

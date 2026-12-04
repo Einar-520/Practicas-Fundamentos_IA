@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_paginacion.html" import paginacion %}
+{% block contenido %}
+<h1>Empleados</h1>
+<form method="get" style="display:flex;gap:.5rem">
+  <input name="q" value="{{ q }}" placeholder="Buscar por nombre, puesto o departamento">
+  <button>Buscar</button>
+  <a class="btn" href="{{ url_for('nuevo_empleado') }}" style="white-space:nowrap">+ Nuevo</a>
+</form>
+{{ paginacion("lista_empleados", pagina, paginas, total, q) }}
+<table>
+  <tr><th>Nombre</th><th>Puesto</th><th>Depto.</th><th>Salario</th><th>Estado</th><th>Acciones</th></tr>
+  {% for e in lista %}
+  <tr>
+    <td>{{ e.nombre }}</td><td>{{ e.puesto }}</td><td>{{ e.departamento }}</td>
+    <td>${{ "{:,.2f}".format(e.salario_mensual or 0) }}</td>
+    <td><span class="tag">{{ "Activo" if e.activo else "Baja" }}</span></td>
+    <td>
+      <a class="btn" href="{{ url_for('editar_empleado', id=e._id) }}">Editar</a>
+      <form class="inline" method="post" action="{{ url_for('cambiar_estado', id=e._id, pagina=pagina, q=q or None) }}">
+        <button class="gris">{{ "Dar de baja" if e.activo else "Reactivar" }}</button></form>
+      <form class="inline" method="post" action="{{ url_for('eliminar_empleado', id=e._id, pagina=pagina, q=q or None) }}"
+            onsubmit="return confirm('¿Eliminar definitivamente?')"><button class="rojo">Eliminar</button></form>
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6">Sin resultados.</td></tr>{% endfor %}
+</table>
+{{ paginacion("lista_empleados", pagina, paginas, total, q) }}
+{% endblock %}

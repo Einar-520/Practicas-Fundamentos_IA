@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_paginacion.html" import paginacion %}
+{% block contenido %}
+<h1>Asistencia — {{ fecha }}</h1>
+<form method="get" style="display:flex;gap:.5rem">
+  <input name="q" value="{{ q }}" placeholder="Buscar empleado por nombre">
+  <button>Buscar</button>
+</form>
+{{ paginacion("lista_asistencia", pagina, paginas, total, q) }}
+<table>
+  <tr><th>Empleado</th><th>Entrada</th><th>Salida</th><th>Acción</th></tr>
+  {% for f in filas %}
+  <tr>
+    <td>{{ f.e.nombre }}</td>
+    <td>{{ f.a.entrada if f.a else "—" }}</td>
+    <td>{{ (f.a.salida or "—") if f.a else "—" }}</td>
+    <td>
+      {% if not f.a %}
+        <form class="inline" method="post" action="{{ url_for('marcar_entrada', id=f.e._id, pagina=pagina, q=q or None) }}"><button class="verde">Marcar entrada</button></form>
+      {% elif not f.a.salida %}
+        <form class="inline" method="post" action="{{ url_for('marcar_salida', id=f.e._id, pagina=pagina, q=q or None) }}"><button>Marcar salida</button></form>
+      {% else %}✔ Jornada completa{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="4">{{ "Sin resultados." if q else "No hay empleados activos." }}</td></tr>{% endfor %}
+</table>
+{{ paginacion("lista_asistencia", pagina, paginas, total, q) }}
+{% endblock %}
