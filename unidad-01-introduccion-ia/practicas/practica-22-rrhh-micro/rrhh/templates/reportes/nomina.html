@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import barra, icono with context %}
+{% block titulo %}Nómina{% endblock %}
+{% block contenido %}
+{% set titulo = "Nómina por departamento" %}
+{% set subtitulo = "Costo mensual y quincenal de la plantilla activa, calculado en MongoDB con aggregate. No incluye impuestos ni cuotas del IMSS." %}
+{% include "reportes/_pestanas.html" %}
+
+<section class="kpis cuatro">
+  <article class="kpi plano"><p class="etiqueta">Nómina mensual</p><p class="valor" title="{{ totales.nomina|moneda }}">{{ totales.nomina|moneda_compacta }}</p><p class="detalle">{{ totales.activos|numero }} empleados activos</p></article>
+  <article class="kpi plano"><p class="etiqueta">Por quincena</p><p class="valor" title="{{ totales.quincenal|moneda }}">{{ totales.quincenal|moneda_compacta }}</p><p class="detalle">salario mensual ÷ 2</p></article>
+  <article class="kpi plano"><p class="etiqueta">Salario promedio</p><p class="valor">{{ totales.promedio|moneda }}</p><p class="detalle">por empleado activo</p></article>
+  <article class="kpi plano"><p class="etiqueta">Rango salarial</p><p class="valor chica">{{ totales.minimo|moneda }} – {{ totales.maximo|moneda }}</p><p class="detalle">mínimo y máximo registrados</p></article>
+</section>
+
+<section class="tarjeta sin-relleno">
+  <header class="tarjeta-cabeza relleno">
+    <div><h2>Detalle por departamento</h2><p class="nota">La barra compara la nómina mensual de cada área con la mayor.</p></div>
+    <a class="boton secundario" href="{{ url_for('reportes.nomina_csv') }}">{{ icono("descarga") }} CSV de la quincena</a>
+  </header>
+  {% set mayor = departamentos|map(attribute="nomina")|max if departamentos else 0 %}
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th>Departamento</th><th class="num">Activos</th><th class="num">Bajas</th><th>Nómina mensual</th><th class="num">Quincena</th><th class="num">Promedio</th><th class="acciones-col">CSV</th></tr></thead>
+      <tbody>
+      {% for d in departamentos %}
+        <tr>
+          <td><span class="punto {{ d.departamento|tono }}"></span>{{ d.departamento }}</td>
+          <td class="num">{{ d.activos|numero }}</td>
+          <td class="num">{{ d.bajas|numero }}</td>
+          <td class="celda-barra">{{ barra(100 * d.nomina / mayor if mayor else 0, d.departamento|tono) }}<span>{{ d.nomina|moneda }}</span></td>
+          <td class="num">{{ d.quincenal|moneda }}</td>
+          <td class="num">{{ d.promedio|moneda }}</td>
+          <td class="acciones-col"><a class="boton chico fantasma" href="{{ url_for('reportes.nomina_csv', departamento=d.departamento) }}" aria-label="CSV de {{ d.departamento }}">{{ icono("descarga") }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="vacio">Aún no hay empleados.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if departamentos %}
+      <tfoot>
+        <tr><td>Total</td><td class="num">{{ totales.activos|numero }}</td><td class="num">{{ totales.bajas|numero }}</td><td>{{ totales.nomina|moneda }}</td><td class="num">{{ totales.quincenal|moneda }}</td><td class="num">{{ totales.promedio|moneda }}</td><td></td></tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</section>
+{% endblock %}

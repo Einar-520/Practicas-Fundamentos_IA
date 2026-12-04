@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import persona, estado_permiso, paginacion, opciones, error, icono, barra, csrf with context %}
+{% block titulo %}Permisos{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <div>
+    <p class="antetitulo">Ausencias</p>
+    <h1>Permisos y vacaciones</h1>
+    <p class="sub">Registra solicitudes de vacaciones, permisos e incapacidades. Los días se cuentan en días hábiles (lunes a viernes).</p>
+  </div>
+</section>
+
+<section class="rejilla uno-dos">
+  <article class="tarjeta" id="solicitud">
+    <h2>Nueva solicitud</h2>
+    <form method="get" class="buscador" action="{{ url_for('permisos.lista') }}#solicitud" role="search">
+      <label class="campo">
+        <span>1. Busca al empleado</span>
+        <span class="campo-con-boton">
+          <input type="search" name="buscar" value="{{ buscar }}" maxlength="80" placeholder="Escribe parte del nombre" autocomplete="off">
+          <button class="boton secundario" aria-label="Buscar">{{ icono("buscar") }}</button>
+        </span>
+      </label>
+    </form>
+    <form method="post" action="{{ url_for('permisos.solicitar') }}" novalidate>
+      {{ csrf() }}
+      <label class="campo">
+        <span>2. Empleado</span>
+        <select name="empleado_id" required class="{{ 'invalido' if errores.empleado_id }}">
+          {% for e in candidatos %}
+          <option value="{{ e._id }}" {{ "selected" if (seleccionado and e._id == seleccionado._id) or form.get("empleado_id") == e._id|string }}>{{ e.nombre }} · {{ e.departamento }}</option>
+          {% else %}<option value="" disabled selected>Sin coincidencias</option>{% endfor %}
+        </select>
+        <small class="ayuda">{% if buscar %}Coincidencias con «{{ buscar }}».{% else %}Primeros {{ cfg.OPCIONES_EMPLEADOS }} por nombre; escribe arriba para encontrar a otro.{% endif %}</small>
+        {{ error(errores, "empleado_id") }}
+      </label>
+      {% if saldo %}
+      <div class="saldo">
+        {% if saldo.dias_ley %}
+        <p><strong>{{ seleccionado.nombre }}</strong> tiene <strong>{{ saldo.disponibles }}</strong> de {{ saldo.dias_ley }} días de vacaciones disponibles.</p>
+        {{ barra(saldo.usados_pct, "tono-4") }}
+        {% else %}
+        <p><strong>{{ seleccionado.nombre }}</strong> aún no cumple un año: tendrá vacaciones a partir del {{ saldo.primer_aniversario|fecha }}.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+      <label class="campo">
+        <span>3. Tipo</span>
+        <select name="tipo" class="{{ 'invalido' if errores.tipo }}">{{ opciones(cfg.TIPOS_PERMISO, form.get("tipo")) }}</select>
+        {{ error(errores, "tipo") }}
+      </label>
+      <div class="campos dos-col">
+        <label class="campo"><span>Del</span><input type="date" name="inicio" value="{{ form.get('inicio', '') }}" required class="{{ 'invalido' if errores.fechas }}"></label>
+        <label class="campo"><span>Al</span><input type="date" name="fin" value="{{ form.get('fin', '') }}" required class="{{ 'invalido' if errores.fechas }}"></label>
+      </div>
+      {{ error(errores, "fechas") }}
+      <label class="campo">
+        <span>Motivo</span>
+        <textarea name="motivo" rows="2" maxlength="{{ cfg.LARGO_MOTIVO }}" placeholder="Opcional">{{ form.get("motivo", "") }}</textarea>
+        {{ error(errores, "motivo") }}
+      </label>
+      <button class="boton ancho">Registrar solicitud</button>
+    </form>
+  </article>
+
+  <article class="tarjeta sin-relleno">
+    <header class="tarjeta-cabeza relleno">
+      <nav class="pestanas" aria-label="Filtrar por estado">
+        {% for clave, texto in [("", "Todas"), ("Pendiente", "Pendientes"), ("Aprobado", "Aprobadas"), ("Rechazado", "Rechazadas")] %}
+        <a href="{{ url_for('permisos.lista', estado=clave or None, q=q or None) }}" class="{{ 'activa' if estado == clave }}">{{ texto }} <span class="cuenta">{{ conteos[clave or "Todas"]|numero }}</span></a>
+        {% endfor %}
+      </nav>
+      <form method="get" class="busqueda-mini" role="search">
+        {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+        <input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="Buscar empleado o motivo" aria-label="Buscar solicitudes">
+      </form>
+    </header>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th>Empleado</th><th>Periodo</th><th>Estado</th><th class="acciones-col"></th></tr></thead>
+        <tbody>
+        {% for s in r.elementos %}
+          <tr>
+            <td>{{ persona({"nombre": s.nombre, "departamento": s.departamento, "_id": s.empleado_id}, true, s.motivo or s.departamento) }}</td>
+            <td class="sin-corte">{{ s.inicio|periodo(s.fin) }}<small class="bloque">{{ s.tipo }} · {{ s.dias or 0 }} día{{ "s" if s.dias != 1 }} hábil{{ "es" if s.dias != 1 }}</small></td>
+            <td>{{ estado_permiso(s.estado) }}</td>
+            <td class="acciones-col">
+              {% if s.estado == "Pendiente" %}
+              <form method="post" action="{{ url_for('permisos.resolver', permiso_id=s._id, accion='aprobar', **request.args) }}" class="en-linea">
+                {{ csrf() }}<button class="boton chico ok">Aprobar</button>
+              </form>
+              <form method="post" action="{{ url_for('permisos.resolver', permiso_id=s._id, accion='rechazar', **request.args) }}" class="en-linea"
+                    data-confirmar="¿Rechazar la solicitud de {{ s.nombre }}?">
+                {{ csrf() }}<button class="boton chico fantasma">Rechazar</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="vacio">{{ "Ninguna solicitud coincide con la búsqueda." if q else "No hay solicitudes en esta lista." }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ paginacion(r, "permisos.lista") }}
+  </article>
+</section>
+{% endblock %}

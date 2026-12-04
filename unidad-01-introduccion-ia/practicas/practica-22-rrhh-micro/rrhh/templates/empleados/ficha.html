@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, insignia, estado_permiso, barra, icono, csrf with context %}
+{% block titulo %}{{ e.nombre }}{% endblock %}
+{% block contenido %}
+<section class="perfil tarjeta">
+  {{ avatar(e.nombre, e.departamento, "grande") }}
+  <div class="perfil-datos">
+    <p class="antetitulo">Ficha del empleado</p>
+    <h1>{{ e.nombre }}</h1>
+    <p class="sub">{{ e.puesto }} · {{ e.departamento }} · {{ antiguedad }} en la empresa</p>
+    <p class="perfil-insignias">
+      {{ insignia("Activo", "ok") if e.activo else insignia("Dado de baja", "neutra") }}
+      {{ insignia("Turno " ~ turno[0]|lower ~ " · " ~ turno[1].strftime("%H:%M") ~ "–" ~ turno[2].strftime("%H:%M"), "info") }}
+      {% if e.lote %}{{ insignia("Carga masiva", "neutra") }}{% endif %}
+    </p>
+  </div>
+  <div class="acciones perfil-acciones">
+    <a class="boton secundario" href="{{ url_for('empleados.editar', empleado_id=e._id) }}">Editar datos</a>
+    {% if e.activo %}<a class="boton" href="{{ url_for('permisos.lista', empleado=e._id) }}#solicitud">{{ icono("calendario") }} Solicitar permiso</a>{% endif %}
+  </div>
+</section>
+
+<section class="rejilla tres">
+  <article class="tarjeta">
+    <h2>Contacto e identificación</h2>
+    <dl class="datos">
+      <dt>Correo</dt><dd>{{ e.correo or "—" }}</dd>
+      <dt>Teléfono</dt><dd>{{ e.telefono or "—" }}</dd>
+      <dt>RFC</dt><dd>{{ e.rfc or "Sin capturar" }}</dd>
+      <dt>NSS</dt><dd>{{ e.nss or "Sin capturar" }}</dd>
+    </dl>
+  </article>
+  <article class="tarjeta">
+    <h2>Puesto y salario</h2>
+    <dl class="datos">
+      <dt>Fecha de ingreso</dt><dd>{{ e.fecha_ingreso|fecha }}</dd>
+      <dt>Salario mensual</dt><dd>{{ e.salario_mensual|moneda }}</dd>
+      <dt>Salario diario</dt><dd>{{ (e.salario_mensual / 30)|moneda }}</dd>
+      <dt>Quincena</dt><dd>{{ (e.salario_mensual / 2)|moneda }}</dd>
+    </dl>
+  </article>
+  <article class="tarjeta vacaciones">
+    <h2>Vacaciones</h2>
+    {% if vac.dias_ley %}
+    <p class="vac-cifra"><strong>{{ vac.disponibles }}</strong> de {{ vac.dias_ley }} días disponibles</p>
+    {{ barra(vac.usados_pct, "tono-4") }}
+    <dl class="datos compacta">
+      <dt>Periodo</dt><dd>{{ vac.periodo_inicio|fecha }} – {{ vac.periodo_fin|fecha }}</dd>
+      <dt>Tomados</dt><dd>{{ vac.tomados }} días</dd>
+      <dt>Por aprobar</dt><dd>{{ vac.pendientes }} días</dd>
+      <dt>Prima vacacional</dt><dd>{{ vac.prima|moneda }} <small>(25 %)</small></dd>
+    </dl>
+    {% else %}
+    <p class="nota">Tendrá derecho a 12 días al cumplir su primer año, el {{ vac.primer_aniversario|fecha }} (art. 76 de la LFT).</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="rejilla dos">
+  <article class="tarjeta sin-relleno">
+    <header class="tarjeta-cabeza relleno"><div><h2>Asistencia reciente</h2><p class="nota">Últimos 10 registros.</p></div></header>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Tiempo</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for a in asistencias %}
+          {% set est = estado_asistencia(a) %}
+          <tr><td>{{ a.fecha|fecha }}</td><td>{{ a.entrada }}</td><td>{{ a.salida or "—" }}</td>
+              <td>{{ a.minutos_trabajados|duracion }}</td><td>{{ insignia(est[0], est[1]) }}</td></tr>
+        {% else %}
+          <tr><td colspan="5" class="vacio">Sin registros de asistencia.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="tarjeta sin-relleno">
+    <header class="tarjeta-cabeza relleno"><div><h2>Permisos y vacaciones</h2><p class="nota">Solicitudes más recientes.</p></div></header>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th>Tipo</th><th>Periodo</th><th class="num">Días</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for s in permisos %}
+          <tr><td>{{ s.tipo }}</td><td class="sin-corte">{{ s.inicio|periodo(s.fin) }}</td><td class="num">{{ s.dias or "—" }}</td><td>{{ estado_permiso(s.estado) }}</td></tr>
+        {% else %}
+          <tr><td colspan="4" class="vacio">Sin solicitudes.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+<section class="zona-peligro tarjeta">
+  <div>
+    <h2>{{ "Dar de baja o eliminar" if e.activo else "Reactivar o eliminar" }}</h2>
+    <p class="nota">La baja conserva el historial y se puede revertir. Eliminar borra al empleado, su asistencia y sus permisos para siempre.</p>
+  </div>
+  <div class="acciones">
+    <form method="post" action="{{ url_for('empleados.estado', empleado_id=e._id, desde='ficha') }}" class="en-linea"
+          {% if e.activo %}data-confirmar="¿Dar de baja a {{ e.nombre }}?"{% endif %}>
+      {{ csrf() }}<button class="boton {{ 'secundario' if e.activo else 'ok' }}">{{ "Dar de baja" if e.activo else "Reactivar" }}</button>
+    </form>
+    <form method="post" action="{{ url_for('empleados.eliminar', empleado_id=e._id) }}" class="en-linea"
+          data-confirmar="¿Eliminar definitivamente a {{ e.nombre }} con toda su asistencia y sus permisos? No se puede deshacer.">
+      {{ csrf() }}<button class="boton peligro">Eliminar</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

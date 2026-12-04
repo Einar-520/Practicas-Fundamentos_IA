@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import barra, opciones, icono, persona with context %}
+{% block titulo %}Reporte de asistencia{% endblock %}
+{% block contenido %}
+{% set titulo = "Asistencia por periodo" %}
+{% set subtitulo = "Puntualidad, retardos y horas trabajadas día por día. Descarga el detalle en CSV para abrirlo en Excel." %}
+{% include "reportes/_pestanas.html" %}
+
+<form class="filtros tarjeta" method="get">
+  <label class="campo"><span>Desde</span><input type="date" name="desde" value="{{ desde.isoformat() if desde and desde.isoformat else desde or '' }}" required></label>
+  <label class="campo"><span>Hasta</span><input type="date" name="hasta" value="{{ hasta.isoformat() if hasta and hasta.isoformat else hasta or '' }}" required></label>
+  <label class="campo"><span>Departamento</span><select name="departamento">{{ opciones(cfg.DEPARTAMENTOS, departamento, "Todos") }}</select></label>
+  <div class="filtros-botones">
+    <button class="boton">Ver reporte</button>
+    {% if reporte %}<a class="boton secundario" href="{{ url_for('reportes.asistencia_csv', **request.args) }}">{{ icono("descarga") }} Descargar CSV</a>{% endif %}
+  </div>
+</form>
+
+{% if error %}
+<div class="aviso-flash error" role="alert">{{ error }}</div>
+{% elif reporte %}
+<section class="kpis cuatro">
+  <article class="kpi plano"><p class="etiqueta">Registros</p><p class="valor">{{ reporte.registros|numero }}</p><p class="detalle">en {{ reporte.dias|length }} días con asistencia</p></article>
+  <article class="kpi plano"><p class="etiqueta">Puntualidad</p><p class="valor">{{ reporte.puntualidad|numero(1) }} %</p><p class="detalle">entradas dentro de la tolerancia</p></article>
+  <article class="kpi plano"><p class="etiqueta">Retardos</p><p class="valor">{{ reporte.retardos|numero }}</p><p class="detalle">más de {{ cfg.TOLERANCIA_MIN }} min después del turno</p></article>
+  <article class="kpi plano"><p class="etiqueta">Jornada promedio</p><p class="valor">{{ reporte.promedio_trabajado|duracion }}</p><p class="detalle">de {{ reporte.completas|numero }} jornadas completas</p></article>
+</section>
+
+<section class="rejilla dos-uno">
+  <article class="tarjeta sin-relleno">
+    <header class="tarjeta-cabeza relleno"><div><h2>Día por día</h2><p class="nota">{{ desde|fecha }} al {{ hasta|fecha }}{% if departamento %} · {{ departamento }}{% endif %}</p></div></header>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th>Fecha</th><th class="num">Registros</th><th class="num">Retardos</th><th>Puntualidad</th><th class="num">Jornada promedio</th></tr></thead>
+        <tbody>
+        {% for d in reporte.dias %}
+          <tr>
+            <td class="sin-corte">{{ d.fecha|dia_semana }}</td>
+            <td class="num">{{ d.registros|numero }}</td>
+            <td class="num">{{ d.retardos|numero }}</td>
+            <td class="celda-barra">{{ barra(d.puntualidad, "ok") }}<span>{{ d.puntualidad|numero(1) }} %</span></td>
+            <td class="num">{{ d.promedio_trabajado|duracion }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="vacio">No hay registros de asistencia en este periodo.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="tarjeta">
+    <h2>Más retardos</h2>
+    <p class="nota">Empleados con más entradas tarde en el periodo.</p>
+    {% if reporte.frecuentes %}
+    <ol class="lista-simple numerada">
+      {% for f in reporte.frecuentes %}
+      <li>{{ persona({"nombre": f.nombre, "departamento": f.departamento, "_id": f._id}, true, f.departamento) }}
+          <span class="lista-fecha"><strong>{{ f.veces }}</strong> veces · {{ f.minutos }} min</span></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="vacio">Sin retardos en el periodo.</p>{% endif %}
+  </article>
+</section>
+{% endif %}
+{% endblock %}

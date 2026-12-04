@@ -1,0 +1,12 @@
+<section class="encabezado">
+  <div>
+    <p class="antetitulo">Reportes</p>
+    <h1>{{ titulo }}</h1>
+    <p class="sub">{{ subtitulo }}</p>
+  </div>
+</section>
+<nav class="pestanas grandes" aria-label="Reportes">
+  {% for endpoint, texto in [("reportes.asistencia", "Asistencia por periodo"), ("reportes.nomina", "Nómina por departamento"), ("reportes.atlas", "Base de datos en Atlas")] %}
+  <a href="{{ url_for(endpoint) }}" class="{{ 'activa' if request.endpoint == endpoint }}">{{ texto }}</a>
+  {% endfor %}
+</nav>

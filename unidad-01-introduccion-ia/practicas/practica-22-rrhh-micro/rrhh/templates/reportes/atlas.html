@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import insignia, barra with context %}
+{% block titulo %}Base de datos{% endblock %}
+{% block contenido %}
+{% set titulo = "Base de datos en Atlas" %}
+{% set subtitulo = "Colecciones, carga masiva de empleados, índices y espacio usado en el clúster de MongoDB Atlas." %}
+{% include "reportes/_pestanas.html" %}
+
+<section class="kpis cuatro">
+  <article class="kpi plano"><p class="etiqueta">Empleados</p><p class="valor">{{ s.colecciones.empleados|numero }}</p><p class="detalle">colección empleados</p></article>
+  <article class="kpi plano"><p class="etiqueta">Carga masiva</p><p class="valor">{{ s.carga|numero }}</p><p class="detalle">lote {{ s.lote }}</p></article>
+  <article class="kpi plano"><p class="etiqueta">Asistencias · permisos</p><p class="valor">{{ s.colecciones.asistencias|numero }} · {{ s.colecciones.permisos|numero }}</p><p class="detalle">{% if s.demo.asistencias or s.demo.permisos %}{{ s.demo.asistencias|numero }} y {{ s.demo.permisos|numero }} de ejemplo{% else %}registros de la operación diaria{% endif %}</p></article>
+  <article class="kpi plano"><p class="etiqueta">Espacio del clúster</p>
+    <p class="valor">{{ s.espacio_mb|numero(1) if s.espacio_mb is not none else "—" }} MB</p>
+    <p class="detalle">de {{ s.limite_mb }} MB del plan gratuito M0</p></article>
+</section>
+
+<section class="rejilla dos">
+  <article class="tarjeta sin-relleno">
+    <header class="tarjeta-cabeza relleno"><div><h2>Índices</h2><p class="nota">{{ "Todos creados." if not s.faltan_indices else s.faltan_indices ~ " por crear: ejecuta bash ejecutar.sh indices." }}</p></div></header>
+    <div class="tabla-envoltura">
+      <table class="tabla compacta">
+        <thead><tr><th>Colección</th><th>Índice</th><th>Campos</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for i in s.indices %}
+          <tr><td>{{ i.coleccion }}</td><td class="mono">{{ i.nombre }}</td><td class="mono">{{ i.campos }}</td>
+              <td>{{ insignia("Creado", "ok") if i.creado else insignia("Falta", "aviso") }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="tarjeta">
+    <h2>Documento de la carga masiva</h2>
+    <p class="nota">Base <span class="mono">{{ s.base }}</span>{% if s.version %} · MongoDB {{ s.version }}{% endif %}. Así guardó <span class="mono">insertar_100k.py</span> cada empleado:</p>
+    {% if s.ejemplo %}
+    <pre class="codigo">{{ s.ejemplo_json }}</pre>
+    <p class="nota">Turno, RFC y NSS no existen en estos documentos: la aplicación usa el turno {{ cfg.TURNO_PREDETERMINADO|lower }} y deja RFC y NSS vacíos hasta que se editen.</p>
+    {% else %}
+    <p class="vacio">No hay empleados del lote {{ s.lote }}. Ejecuta <span class="mono">bash ejecutar.sh carga</span>.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

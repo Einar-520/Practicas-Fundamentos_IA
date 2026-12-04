@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import persona, insignia, paginacion, opciones, icono, csrf with context %}
+{% block titulo %}Empleados{% endblock %}
+{% block contenido %}
+<section class="encabezado">
+  <div>
+    <p class="antetitulo">Personal</p>
+    <h1>Empleados</h1>
+    <p class="sub">Busca por nombre, puesto o correo y filtra por departamento o estado. La lista se ordena por nombre.</p>
+  </div>
+  <div class="acciones">
+    <a class="boton" href="{{ url_for('empleados.nuevo') }}">{{ icono("mas") }} Nuevo empleado</a>
+  </div>
+</section>
+
+<form class="filtros tarjeta" method="get" role="search">
+  <label class="campo crece">
+    <span>Buscar</span>
+    <input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="Nombre, puesto o correo" autocomplete="off">
+  </label>
+  <label class="campo">
+    <span>Departamento</span>
+    <select name="departamento" data-autoenviar>{{ opciones(cfg.DEPARTAMENTOS, departamento, "Todos") }}</select>
+  </label>
+  <label class="campo">
+    <span>Estado</span>
+    <select name="estado" data-autoenviar>
+      <option value="">Todos</option>
+      <option value="activos" {{ "selected" if estado == "activos" }}>Activos</option>
+      <option value="bajas" {{ "selected" if estado == "bajas" }}>Bajas</option>
+    </select>
+  </label>
+  <div class="filtros-botones">
+    <button class="boton">{{ icono("buscar") }} Buscar</button>
+    {% if q or departamento or estado %}<a class="boton secundario" href="{{ url_for('empleados.lista') }}">Limpiar</a>{% endif %}
+  </div>
+</form>
+
+<section class="tarjeta sin-relleno">
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead>
+        <tr><th>Empleado</th><th>Contacto</th><th>Antigüedad</th><th class="num">Salario mensual</th><th>Estado</th><th class="acciones-col">Acciones</th></tr>
+      </thead>
+      <tbody>
+      {% for e in r.elementos %}
+        <tr>
+          <td>{{ persona(e, true, e.puesto ~ " · " ~ e.departamento) }}</td>
+          <td class="contacto">{{ e.correo or "—" }}<small class="bloque">{{ e.telefono or "" }}</small></td>
+          <td class="sin-corte">{{ antiguedad(e.fecha_ingreso, fecha) }}<small class="bloque">desde {{ e.fecha_ingreso|fecha }}</small></td>
+          <td class="num">{{ e.salario_mensual|moneda }}<small class="bloque">turno {{ e.turno|lower }}</small></td>
+          <td>{{ insignia("Activo", "ok") if e.activo else insignia("Baja", "neutra") }}</td>
+          <td class="acciones-col">
+            <a class="boton chico secundario" href="{{ url_for('empleados.ficha', empleado_id=e._id) }}">Ficha</a>
+            <form method="post" action="{{ url_for('empleados.estado', empleado_id=e._id, **request.args) }}" class="en-linea"
+                  {% if e.activo %}data-confirmar="¿Dar de baja a {{ e.nombre }}? Podrás reactivarlo después."{% endif %}>
+              {{ csrf() }}
+              <button class="boton chico {{ 'fantasma' if e.activo else 'ok' }}">{{ "Dar de baja" if e.activo else "Reactivar" }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="vacio">{{ "Ningún empleado coincide con la búsqueda." if q or departamento or estado else "Aún no hay empleados registrados." }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ paginacion(r, "empleados.lista") }}
+</section>
+{% endblock %}

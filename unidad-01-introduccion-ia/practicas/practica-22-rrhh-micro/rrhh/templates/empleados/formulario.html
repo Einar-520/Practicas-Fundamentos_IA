@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import opciones, error, csrf with context %}
+{% block titulo %}{{ "Nuevo empleado" if nuevo else "Editar empleado" }}{% endblock %}
+{% block contenido %}
+{% macro clase(campo) %}{{ "invalido" if errores.get(campo) }}{% endmacro %}
+<section class="encabezado">
+  <div>
+    <p class="antetitulo">{{ "Alta de personal" if nuevo else "Actualizar datos" }}</p>
+    <h1>{{ "Nuevo empleado" if nuevo else e.nombre }}</h1>
+    <p class="sub">Los campos con <span class="obligatorio">*</span> son obligatorios. RFC y NSS son opcionales, pero si los escribes se revisa su formato.</p>
+  </div>
+</section>
+
+{% if errores %}
+<div class="aviso-flash error" role="alert">Revisa {{ errores|length }} campo{{ "s" if errores|length != 1 }} marcado{{ "s" if errores|length != 1 }} en rojo.</div>
+{% endif %}
+
+<form method="post" class="formulario" novalidate>
+  {{ csrf() }}
+  <section class="tarjeta">
+    <h2>Datos personales</h2>
+    <div class="campos">
+      <label class="campo ancho-completo">
+        <span>Nombre completo <span class="obligatorio">*</span></span>
+        <input name="nombre" value="{{ e.nombre or '' }}" maxlength="80" required autocomplete="name" class="{{ clase('nombre') }}">
+        {{ error(errores, "nombre") }}
+      </label>
+      <label class="campo">
+        <span>Correo</span>
+        <input type="email" name="correo" value="{{ e.correo or '' }}" maxlength="100" autocomplete="email" class="{{ clase('correo') }}">
+        {{ error(errores, "correo") }}
+      </label>
+      <label class="campo">
+        <span>Teléfono</span>
+        <input name="telefono" value="{{ e.telefono or '' }}" inputmode="tel" maxlength="14" placeholder="10 dígitos" class="{{ clase('telefono') }}">
+        {{ error(errores, "telefono") }}
+      </label>
+      <label class="campo">
+        <span>RFC</span>
+        <input name="rfc" value="{{ e.rfc or '' }}" maxlength="13" placeholder="LOPA850315AB1" class="mayusculas {{ clase('rfc') }}">
+        {{ error(errores, "rfc") }}
+      </label>
+      <label class="campo">
+        <span>NSS (IMSS)</span>
+        <input name="nss" value="{{ e.nss or '' }}" inputmode="numeric" maxlength="11" placeholder="11 dígitos" class="{{ clase('nss') }}">
+        {{ error(errores, "nss") }}
+      </label>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Puesto y salario</h2>
+    <div class="campos">
+      <label class="campo">
+        <span>Puesto <span class="obligatorio">*</span></span>
+        <input name="puesto" value="{{ e.puesto or '' }}" maxlength="60" required class="{{ clase('puesto') }}">
+        {{ error(errores, "puesto") }}
+      </label>
+      <label class="campo">
+        <span>Departamento <span class="obligatorio">*</span></span>
+        <select name="departamento" required class="{{ clase('departamento') }}">{{ opciones(cfg.DEPARTAMENTOS, e.departamento, "Elige…") }}</select>
+        {{ error(errores, "departamento") }}
+      </label>
+      <label class="campo">
+        <span>Turno <span class="obligatorio">*</span></span>
+        <select name="turno" class="{{ clase('turno') }}">
+          {% for nombre, (entra, sale) in cfg.TURNOS.items() %}
+          <option value="{{ nombre }}" {{ "selected" if nombre == e.turno }}>{{ nombre }} · {{ entra.strftime("%H:%M") }} a {{ sale.strftime("%H:%M") }}</option>
+          {% endfor %}
+        </select>
+        {{ error(errores, "turno") }}
+      </label>
+      <label class="campo">
+        <span>Salario mensual <span class="obligatorio">*</span></span>
+        <input type="number" name="salario" value="{{ e.salario_mensual if e.salario_mensual is not none else '' }}" min="0.01" step="0.01" required class="{{ clase('salario') }}">
+        {{ error(errores, "salario") }}
+      </label>
+      <label class="campo">
+        <span>Fecha de ingreso <span class="obligatorio">*</span></span>
+        <input type="date" name="fecha_ingreso" value="{{ e.fecha_ingreso or '' }}" max="{{ hoy().isoformat() }}" required class="{{ clase('fecha_ingreso') }}">
+        {{ error(errores, "fecha_ingreso") }}
+        <small class="ayuda">De ella salen la antigüedad y los días de vacaciones.</small>
+      </label>
+    </div>
+  </section>
+
+  <div class="barra-acciones">
+    <a class="boton secundario" href="{{ url_for('empleados.lista') if nuevo else url_for('empleados.ficha', empleado_id=e._id) }}">Cancelar</a>
+    <button class="boton">{{ "Registrar empleado" if nuevo else "Guardar cambios" }}</button>
+  </div>
+</form>
+{% endblock %}
