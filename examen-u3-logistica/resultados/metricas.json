@@ -1,0 +1,762 @@
+{
+  "datos": {
+    "total": 1000000,
+    "columnas": [
+      "distancia_km",
+      "peso_kg",
+      "trafico",
+      "preparacion_horas",
+      "paquetes",
+      "retraso"
+    ],
+    "tipos": {
+      "distancia_km": "float64",
+      "peso_kg": "float64",
+      "trafico": "int64",
+      "preparacion_horas": "float64",
+      "paquetes": "int64",
+      "retraso": "int64"
+    },
+    "nulos": 0,
+    "memoria_mb": 45.776493072509766,
+    "primeros": [
+      {
+        "distancia_km": 562.4356,
+        "peso_kg": 23.8467,
+        "trafico": 2,
+        "preparacion_horas": 3.1141,
+        "paquetes": 6,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 1426.1207,
+        "peso_kg": 14.6522,
+        "trafico": 5,
+        "preparacion_horas": 8.8853,
+        "paquetes": 6,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 1098.2589,
+        "peso_kg": 0.3145,
+        "trafico": 7,
+        "preparacion_horas": 8.4345,
+        "paquetes": 3,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 898.3891,
+        "peso_kg": 22.4874,
+        "trafico": 5,
+        "preparacion_horas": 9.3419,
+        "paquetes": 1,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 234.8719,
+        "peso_kg": 35.8732,
+        "trafico": 1,
+        "preparacion_horas": 3.9425,
+        "paquetes": 13,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 234.8358,
+        "peso_kg": 21.3155,
+        "trafico": 5,
+        "preparacion_horas": 4.9038,
+        "paquetes": 12,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 88.0673,
+        "peso_kg": 31.2415,
+        "trafico": 1,
+        "preparacion_horas": 9.8761,
+        "paquetes": 11,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 1299.398,
+        "peso_kg": 6.562,
+        "trafico": 9,
+        "preparacion_horas": 10.8367,
+        "paquetes": 15,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 902.0714,
+        "peso_kg": 5.5782,
+        "trafico": 9,
+        "preparacion_horas": 4.3718,
+        "paquetes": 18,
+        "retraso": 1
+      },
+      {
+        "distancia_km": 1062.4008,
+        "peso_kg": 35.7683,
+        "trafico": 4,
+        "preparacion_horas": 9.9337,
+        "paquetes": 6,
+        "retraso": 1
+      }
+    ],
+    "describe": {
+      "distancia_km": {
+        "count": 1000000.0,
+        "mean": 751.0013947773963,
+        "std": 432.59809853138967,
+        "min": 1.0007777480052327,
+        "25%": 376.2599770911033,
+        "50%": 751.3334051525492,
+        "75%": 1125.394995247831,
+        "max": 1499.9974739765707
+      },
+      "peso_kg": {
+        "count": 1000000.0,
+        "mean": 20.029198346419243,
+        "std": 11.511754061757854,
+        "min": 0.10001506055864127,
+        "25%": 10.07484968643981,
+        "50%": 20.008244653199036,
+        "75%": 29.994734965510464,
+        "max": 39.99997535143529
+      },
+      "trafico": {
+        "count": 1000000.0,
+        "mean": 5.498769,
+        "std": 2.8732014791736655,
+        "min": 1.0,
+        "25%": 3.0,
+        "50%": 5.0,
+        "75%": 8.0,
+        "max": 10.0
+      },
+      "preparacion_horas": {
+        "count": 1000000.0,
+        "mean": 6.052598527111058,
+        "std": 3.4365529616404955,
+        "min": 0.10001625132080938,
+        "25%": 3.077777941551088,
+        "50%": 6.055121423397619,
+        "75%": 9.025488172520367,
+        "max": 11.999998392624178
+      },
+      "paquetes": {
+        "count": 1000000.0,
+        "mean": 10.504989,
+        "std": 5.762313278027611,
+        "min": 1.0,
+        "25%": 6.0,
+        "50%": 11.0,
+        "75%": 16.0,
+        "max": 20.0
+      },
+      "retraso": {
+        "count": 1000000.0,
+        "mean": 0.911403,
+        "std": 0.28416131393744004,
+        "min": 0.0,
+        "25%": 1.0,
+        "50%": 1.0,
+        "75%": 1.0,
+        "max": 1.0
+      }
+    },
+    "distribucion": {
+      "0": 88597,
+      "1": 911403
+    },
+    "porcentaje_retrasos": 91.1403,
+    "probabilidad_media": 0.9113915064020608,
+    "semilla": 42,
+    "archivo": "envios_logistica.csv",
+    "tamano_csv_mb": 58.95503616333008,
+    "segundos_generacion": 0.42166482799802907,
+    "segundos_total": 12.846459044998483,
+    "actualizado": "2026-12-03T20:45:49"
+  },
+  "random_forest": {
+    "accuracy": 0.910695,
+    "precision": 0.9866455141713826,
+    "recall": 0.914390419187957,
+    "f1": 0.9491448209491107,
+    "auc": 0.9637518566459167,
+    "matriz_confusion": [
+      [
+        15463,
+        2256
+      ],
+      [
+        15605,
+        166676
+      ]
+    ],
+    "reporte": {
+      "A tiempo": {
+        "precision": 0.49771469035663707,
+        "recall": 0.8726790450928382,
+        "f1-score": 0.6338983745669953,
+        "support": 17719.0
+      },
+      "Retrasado": {
+        "precision": 0.9866455141713826,
+        "recall": 0.914390419187957,
+        "f1-score": 0.9491448209491107,
+        "support": 182281.0
+      },
+      "accuracy": 0.910695,
+      "macro avg": {
+        "precision": 0.7421801022640098,
+        "recall": 0.8935347321403977,
+        "f1-score": 0.791521597758053,
+        "support": 200000.0
+      },
+      "weighted avg": {
+        "precision": 0.9433286878355153,
+        "recall": 0.910695,
+        "f1-score": 0.9212155620318871,
+        "support": 200000.0
+      }
+    },
+    "importancias": [
+      {
+        "variable": "distancia_km",
+        "importancia": 0.6092655699288082
+      },
+      {
+        "variable": "preparacion_horas",
+        "importancia": 0.23184065279448307
+      },
+      {
+        "variable": "paquetes",
+        "importancia": 0.06867627310421756
+      },
+      {
+        "variable": "trafico",
+        "importancia": 0.050209357960250785
+      },
+      {
+        "variable": "peso_kg",
+        "importancia": 0.04000814621224039
+      }
+    ],
+    "entrenamiento": 800000,
+    "prueba": 200000,
+    "parametros": {
+      "n_estimators": 100,
+      "max_depth": 18,
+      "min_samples_split": 10,
+      "min_samples_leaf": 5,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": -1
+    },
+    "nodos_totales": 2888150,
+    "profundidad_media": 18.0,
+    "segundos_entrenamiento": 50.341165928999544,
+    "tamano_modelo_mb": 59.38485908508301,
+    "linea_base": 0.911405,
+    "actualizado": "2026-12-03T20:46:48"
+  },
+  "kmeans": {
+    "n_clusters": 3,
+    "n_init": 10,
+    "envios": 1000000,
+    "cantidad": {
+      "0": 317959,
+      "1": 378779,
+      "2": 303262
+    },
+    "perfil": [
+      {
+        "cluster": 0,
+        "distancia_km": 746.4223,
+        "peso_kg": 19.9479,
+        "trafico": 8.1909,
+        "preparacion_horas": 6.0361,
+        "paquetes": 6.9827,
+        "retraso": 0.9245,
+        "porcentaje_retrasos": 92.4471,
+        "envios": 317959,
+        "nombre": "Tráfico alto · Pocos paquetes"
+      },
+      {
+        "cluster": 1,
+        "distancia_km": 758.861,
+        "peso_kg": 20.1499,
+        "trafico": 5.3809,
+        "preparacion_horas": 6.0973,
+        "paquetes": 16.5291,
+        "retraso": 0.9545,
+        "porcentaje_retrasos": 95.4543,
+        "envios": 378779,
+        "nombre": "Muchos paquetes"
+      },
+      {
+        "cluster": 2,
+        "distancia_km": 745.9856,
+        "peso_kg": 19.9637,
+        "trafico": 2.8234,
+        "preparacion_horas": 6.0141,
+        "paquetes": 6.6737,
+        "retraso": 0.8438,
+        "porcentaje_retrasos": 84.3818,
+        "envios": 303262,
+        "nombre": "Tráfico bajo · Pocos paquetes"
+      }
+    ],
+    "nombres": [
+      "Tráfico alto · Pocos paquetes",
+      "Muchos paquetes",
+      "Tráfico bajo · Pocos paquetes"
+    ],
+    "variables_separacion": [
+      "trafico",
+      "paquetes"
+    ],
+    "rango_centros": [
+      0.035487196730085366,
+      0.02205045035810566,
+      1.8671513943933917,
+      0.03156943744781578,
+      1.7080222499182407
+    ],
+    "centros_estandarizados": [
+      [
+        -0.011464310271373311,
+        -0.008474049910946713,
+        0.9360526250067164,
+        -0.006585971040806344,
+        -0.6109745497419021
+      ],
+      [
+        0.021207371053888688,
+        0.013576400447158946,
+        -0.037512643642952086,
+        0.017180217632197594,
+        1.0483459211033248
+      ],
+      [
+        -0.014279825676196678,
+        -0.007956373448933908,
+        -0.9310987693866754,
+        -0.014389219815618191,
+        -0.6596763288149159
+      ]
+    ],
+    "centros": [
+      [
+        746.0419584327464,
+        19.931647216712964,
+        8.188235442019462,
+        6.029965500142018,
+        6.9843639997991165
+      ],
+      [
+        760.1756585830228,
+        20.185486451266765,
+        5.390987670688061,
+        6.111639225376243,
+        16.54588360069021
+      ],
+      [
+        744.8239724312274,
+        19.937606577847536,
+        2.82353597615894,
+        6.003149235862663,
+        6.703729231900612
+      ]
+    ],
+    "inercia": 3790090.8032350475,
+    "iteraciones": 14,
+    "silueta": 0.1380430044460341,
+    "codo": {
+      "k": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "inercia": [
+        500522.04604503623,
+        425063.6078813616,
+        379214.1565672876,
+        342647.9095932657,
+        315937.1378089071,
+        291708.5208865543,
+        274415.76660083194,
+        257448.91763144676
+      ]
+    },
+    "pca_varianza": [
+      0.20041726311326272,
+      0.20020076386670563
+    ],
+    "pca_componentes": [
+      [
+        0.6633930534439433,
+        0.007150421408071761,
+        0.46212998156319346,
+        0.5883360871943182,
+        -0.012452178977598316
+      ],
+      [
+        0.37780381582085915,
+        0.2598107493181453,
+        -0.28267117029751365,
+        -0.18975130291865838,
+        0.8208861698270034
+      ]
+    ],
+    "segundos_entrenamiento": 7.406637520998629,
+    "segundos_total": 42.98313390199837,
+    "actualizado": "2026-12-03T21:02:42"
+  },
+  "cnn": {
+    "exactitud": 0.9909,
+    "perdidas": [
+      0.17274178712884944,
+      0.047163464795690835,
+      0.032451937218129175,
+      0.023801000440678895,
+      0.016435412756256214
+    ],
+    "exactitud_entrenamiento": [
+      0.9473,
+      0.9853666666666666,
+      0.9897833333333333,
+      0.99275,
+      0.9949666666666667
+    ],
+    "epocas": 5,
+    "matriz_confusion": [
+      [
+        978,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1132,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1024,
+        1,
+        0,
+        0,
+        0,
+        7,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        1004,
+        0,
+        1,
+        0,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        978,
+        0,
+        1,
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0,
+        11,
+        0,
+        874,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        1,
+        2,
+        949,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        1,
+        4,
+        0,
+        0,
+        0,
+        0,
+        1022,
+        1,
+        0
+      ],
+      [
+        3,
+        1,
+        2,
+        1,
+        1,
+        2,
+        0,
+        1,
+        961,
+        2
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        9,
+        4,
+        0,
+        6,
+        0,
+        987
+      ]
+    ],
+    "exactitud_por_digito": [
+      0.9979591836734694,
+      0.9973568281938326,
+      0.9922480620155039,
+      0.994059405940594,
+      0.9959266802443992,
+      0.9798206278026906,
+      0.9906054279749478,
+      0.9941634241245136,
+      0.9866529774127311,
+      0.9781962338949455
+    ],
+    "errores": 91,
+    "prueba": 10000,
+    "entrenamiento": 60000,
+    "parametros": 421642,
+    "dispositivo": "cpu",
+    "segundos_entrenamiento": 335.86793539099745,
+    "prediccion_individual": {
+      "real": 7,
+      "predicho": 7
+    },
+    "confusiones_frecuentes": [
+      {
+        "real": 5,
+        "predicho": 3,
+        "veces": 11
+      },
+      {
+        "real": 9,
+        "predicho": 4,
+        "veces": 9
+      },
+      {
+        "real": 2,
+        "predicho": 7,
+        "veces": 7
+      },
+      {
+        "real": 9,
+        "predicho": 7,
+        "veces": 6
+      },
+      {
+        "real": 7,
+        "predicho": 2,
+        "veces": 4
+      }
+    ],
+    "actualizado": "2026-12-03T20:53:12"
+  },
+  "verificacion": {
+    "comprobaciones": [
+      {
+        "clave": "total",
+        "descripcion": "Total de registros = 1,000,000",
+        "ok": true,
+        "detalle": "1,000,000 registros",
+        "original": true
+      },
+      {
+        "clave": "nulos",
+        "descripcion": "Sin valores nulos",
+        "ok": true,
+        "detalle": "0 nulos",
+        "original": true
+      },
+      {
+        "clave": "clusters",
+        "descripcion": "Cantidad de clusters = 3",
+        "ok": true,
+        "detalle": "3 clusters",
+        "original": true
+      },
+      {
+        "clave": "binaria",
+        "descripcion": "«retraso» solo contiene 0 y 1",
+        "ok": true,
+        "detalle": "valores: [0, 1]",
+        "original": true
+      },
+      {
+        "clave": "rangos",
+        "descripcion": "Variables dentro de los rangos de generación",
+        "ok": true,
+        "detalle": "todas dentro de rango",
+        "original": false
+      },
+      {
+        "clave": "reproducible",
+        "descripcion": "Misma semilla ⇒ mismos datos (primeros 1,000)",
+        "ok": true,
+        "detalle": "semilla 42",
+        "original": false
+      },
+      {
+        "clave": "ambas_clases",
+        "descripcion": "Hay envíos a tiempo y retrasados",
+        "ok": true,
+        "detalle": "91.14% retrasados",
+        "original": false
+      },
+      {
+        "clave": "modelo_rf",
+        "descripcion": "Modelo Random Forest guardado y funcional",
+        "ok": true,
+        "detalle": "random_forest.joblib",
+        "original": false
+      },
+      {
+        "clave": "auc_rf",
+        "descripcion": "AUC del Random Forest ≥ 0.85",
+        "ok": true,
+        "detalle": "AUC = 0.9638",
+        "original": false
+      },
+      {
+        "clave": "f1_rf",
+        "descripcion": "F1 del Random Forest ≥ 0.55",
+        "ok": true,
+        "detalle": "F1 = 0.9491",
+        "original": false
+      },
+      {
+        "clave": "rf_vs_base",
+        "descripcion": "Random Forest supera al azar (AUC > 0.5)",
+        "ok": true,
+        "detalle": "línea base de exactitud 91.14%",
+        "original": false
+      },
+      {
+        "clave": "modelo_kmeans",
+        "descripcion": "K-Means y escalador guardados y funcionales",
+        "ok": true,
+        "detalle": "kmeans.joblib, escalador.joblib",
+        "original": false
+      },
+      {
+        "clave": "suma_clusters",
+        "descripcion": "La suma de envíos por cluster coincide con el total",
+        "ok": true,
+        "detalle": "1,000,000",
+        "original": false
+      },
+      {
+        "clave": "silueta",
+        "descripcion": "Coeficiente de silueta ≥ 0.1",
+        "ok": true,
+        "detalle": "silueta = 0.138",
+        "original": false
+      },
+      {
+        "clave": "modelo_cnn",
+        "descripcion": "Pesos de la CNN guardados y cargables",
+        "ok": true,
+        "detalle": "cnn_logistica.pth",
+        "original": false
+      },
+      {
+        "clave": "exactitud_cnn",
+        "descripcion": "Exactitud de la CNN ≥ 97%",
+        "ok": true,
+        "detalle": "99.09%",
+        "original": false
+      }
+    ],
+    "correctas": 16,
+    "total": 16,
+    "todas_correctas": true,
+    "registros": 1000000,
+    "columnas": [
+      "distancia_km",
+      "peso_kg",
+      "trafico",
+      "preparacion_horas",
+      "paquetes",
+      "retraso",
+      "cluster"
+    ],
+    "segundos": 0.9812496560007276,
+    "actualizado": "2026-12-03T21:38:25"
+  },
+  "entorno": {
+    "versiones": {
+      "python": "3.12.3",
+      "numpy": "2.5.4",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.9.1",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "matplotlib": "3.11.2",
+      "seaborn": "0.13.2",
+      "joblib": "1.6.0",
+      "pillow": "13.0.0",
+      "flask": "3.1.3"
+    },
+    "sistema": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "procesadores": 16,
+    "envios": 1000000,
+    "segundos_total": 472.3,
+    "memoria_max_gb": 2.6,
+    "actualizado": "2026-12-03T21:29:30"
+  }
+}

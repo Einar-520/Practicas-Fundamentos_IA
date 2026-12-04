@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Error {{ codigo }}{% endblock %}
+{% block antetitulo %}Error {{ codigo }}{% endblock %}
+{% block encabezado %}Algo no salió bien{% endblock %}
+{% block contenido %}
+<section class="vacio">
+  <div class="vacio-icono" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M24 14v13M24 33v1"/></svg></div>
+  <h2>{{ mensaje }}</h2>
+  <p>Vuelve al panel para continuar.</p>
+  <a class="boton primario" href="{{ url_for('web.panel') }}">Ir al panel general</a>
+</section>
+{% endblock %}

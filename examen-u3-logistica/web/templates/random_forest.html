@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}Random Forest{% endblock %}
+{% block antetitulo %}Actividad 2 · Aprendizaje supervisado{% endblock %}
+{% block encabezado %}Random Forest{% endblock %}
+{% block acciones %}{{ ui.sello('random_forest', m, viejas) }}{% if m.datos %}{{ ui.boton_tarea('random_forest', 'Reentrenar' if m.random_forest else 'Entrenar') }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set rf = m.get('random_forest') %}
+<section class="intro-actividad">
+  <p>
+    Un bosque de {{ cfg.PARAMETROS_RF.n_estimators }} árboles de decisión aprende, con el 80 % de los envíos,
+    a distinguir los que llegarán tarde. Cada árbol vota y la proporción de votos es la probabilidad de retraso.
+    Se usa <code>class_weight="balanced"</code> porque la mayoría de los envíos se retrasa.
+  </p>
+</section>
+{{ ui.aviso_viejo('random_forest', viejas) }}
+
+{% if rf %}
+<section class="kpis seis">
+  {{ ui.kpi("Exactitud", rf.accuracy | porcentaje, "aciertos sobre " ~ (rf.prueba | entero)) }}
+  {{ ui.kpi("Precisión", rf.precision | porcentaje, "de los marcados como retraso") }}
+  {{ ui.kpi("Recall", rf.recall | porcentaje, "retrasos detectados") }}
+  {{ ui.kpi("F1", rf.f1 | decimal(4), "media armónica", "verde") }}
+  {{ ui.kpi("AUC ROC", rf.auc | decimal(4), "0.5 = azar · 1 = perfecto", "verde") }}
+  {{ ui.kpi("Línea base", rf.linea_base | porcentaje, "decir siempre «retraso»", "gris") }}
+</section>
+{% endif %}
+
+<section class="predictor tarjeta" id="predictor">
+  <div class="bloque-titulo">
+    <h2>Predecir el retraso de un envío</h2>
+    <p>Captura las características del envío. Se consulta el Random Forest, se asigna el cluster de K-Means y se compara con la regla con que se generaron los datos.</p>
+  </div>
+  <div class="predictor-cuerpo">
+    <form id="form-prediccion" class="formulario" novalidate>
+      <div class="ejemplos" role="group" aria-label="Envíos de ejemplo">
+        <span>Ejemplos:</span>
+        {% for clave, ejemplo in ejemplos.items() %}
+          <button type="button" class="chip" data-ejemplo='{{ ejemplo | tojson }}'>{{ ejemplo.titulo }}</button>
+        {% endfor %}
+      </div>
+      {% set inicial = ejemplos.regional %}
+      {% for variable in cfg.VARIABLES %}
+        {% set nombre, unidad, descripcion = cfg.DESCRIPCION_VARIABLES[variable] %}
+        {% set minimo, maximo, es_entero = cfg.RANGOS[variable] %}
+        <div class="campo-rango">
+          <label for="campo-{{ variable }}">{{ nombre }} <small>{{ descripcion }}</small></label>
+          <div class="rango-par">
+            <input type="range" id="rango-{{ variable }}" data-par="campo-{{ variable }}" min="{{ minimo }}" max="{{ maximo }}" step="{{ 1 if es_entero else 0.1 }}" value="{{ inicial[variable] }}" aria-label="{{ nombre }}">
+            <span class="entrada-unidad">
+              <input type="number" id="campo-{{ variable }}" name="{{ variable }}" data-par="rango-{{ variable }}" min="{{ minimo }}" max="{{ maximo }}" step="{{ 1 if es_entero else 0.1 }}" value="{{ inicial[variable] }}" required>
+              <span>{{ unidad }}</span>
+            </span>
+          </div>
+        </div>
+      {% endfor %}
+      <button type="submit" class="boton primario ancho">Calcular riesgo de retraso</button>
+      <p class="error-formulario" id="error-prediccion" role="alert" hidden></p>
+    </form>
+
+    <div class="resultado-prediccion" id="resultado-prediccion" aria-live="polite">
+      <div class="resultado-vacio" id="resultado-vacio">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 34h6l6-16 8 22 6-14h10"/></svg>
+        <p>El resultado aparecerá aquí.</p>
+      </div>
+      <div class="resultado-lleno" id="resultado-lleno" hidden>
+        <div class="veredicto" id="veredicto">
+          <span class="veredicto-etiqueta">Random Forest</span>
+          <strong id="veredicto-texto">—</strong>
+          <span class="veredicto-prob"><b id="veredicto-prob">—</b> de probabilidad de retraso</span>
+        </div>
+        <div class="medidor"><div class="medidor-barra" id="medidor-barra"></div><span class="medidor-umbral" title="Umbral 50 %"></span></div>
+        <dl class="datos-resultado">
+          <div><dt>Árboles que votan «retraso»</dt><dd id="r-votos">—</dd></div>
+          <div><dt id="r-ajustada-titulo">Ajustada a la proporción real</dt><dd id="r-ajustada">—</dd></div>
+          <div><dt>Probabilidad según la regla original</dt><dd id="r-teorica">—</dd></div>
+          <div><dt>Puntuación de riesgo</dt><dd id="r-puntuacion">—</dd></div>
+          <div class="ancho"><dt>Segmento K-Means</dt><dd id="r-cluster">—</dd></div>
+        </dl>
+        <p class="nota">El bosque se entrenó con <code>class_weight="balanced"</code>, como si hubiera tantos envíos a tiempo como retrasados; por eso su probabilidad es más baja que la de la regla original. La probabilidad ajustada corrige ese efecto con la proporción real de retrasos.</p>
+        <h3 class="subtitulo">Qué empuja el riesgo <small>(aporte a la puntuación)</small></h3>
+        <ul class="aportes" id="r-aportes"></ul>
+        <div class="acciones-sugeridas" id="r-acciones" hidden>
+          <h3 class="subtitulo">Acciones sugeridas</h3>
+          <ul></ul>
+        </div>
+        <p class="nota" id="r-avisos" hidden></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if rf %}
+<section class="graficas tres">
+  {{ ui.grafica("matriz_confusion.png", "Matriz de confusión", "Envíos de prueba: reales contra predichos.") }}
+  {{ ui.grafica("curva_roc.png", "Curva ROC", "Sensibilidad contra falsos positivos para cada umbral.") }}
+  {{ ui.grafica("importancia_variables.png", "Importancia de variables", "Reducción media de impureza (Gini).") }}
+</section>
+
+<section class="dos-columnas">
+  <article class="tarjeta">
+    <div class="bloque-titulo"><h2>Reporte de clasificación</h2><p>Equivalente a <code>classification_report</code>.</p></div>
+    <div class="tabla-envoltura">
+      <table class="tabla numerica">
+        <thead><tr><th>Clase</th><th class="num">Precisión</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Soporte</th></tr></thead>
+        <tbody>
+        {% for clase in cfg.ETIQUETAS_CLASE + ['macro avg', 'weighted avg'] %}
+          {% set fila = rf.reporte[clase] %}
+          <tr{% if 'avg' in clase %} class="fila-suave"{% endif %}>
+            <td>{{ {'macro avg': 'Promedio macro', 'weighted avg': 'Promedio ponderado'}.get(clase, clase) }}</td>
+            <td class="num">{{ fila['precision'] | decimal(4) }}</td><td class="num">{{ fila['recall'] | decimal(4) }}</td>
+            <td class="num">{{ fila['f1-score'] | decimal(4) }}</td><td class="num">{{ fila['support'] | entero }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% set mc = rf.matriz_confusion %}
+    <div class="matriz-mini" aria-label="Matriz de confusión">
+      <div class="celda vp"><span>Verdaderos negativos</span><strong>{{ mc[0][0] | entero }}</strong><small>a tiempo bien clasificados</small></div>
+      <div class="celda fp"><span>Falsos positivos</span><strong>{{ mc[0][1] | entero }}</strong><small>a tiempo marcados como retraso</small></div>
+      <div class="celda fn"><span>Falsos negativos</span><strong>{{ mc[1][0] | entero }}</strong><small>retrasos no detectados</small></div>
+      <div class="celda vp"><span>Verdaderos positivos</span><strong>{{ mc[1][1] | entero }}</strong><small>retrasos detectados</small></div>
+    </div>
+  </article>
+  <article class="tarjeta">
+    <div class="bloque-titulo"><h2>Modelo entrenado</h2><p>Hiperparámetros del programa original.</p></div>
+    <dl class="ficha">
+      {% for clave, valor in rf.parametros.items() %}<div><dt><code>{{ clave }}</code></dt><dd>{{ valor }}</dd></div>{% endfor %}
+      <div><dt>Envíos de entrenamiento</dt><dd>{{ rf.entrenamiento | entero }}</dd></div>
+      <div><dt>Envíos de prueba</dt><dd>{{ rf.prueba | entero }}</dd></div>
+      <div><dt>Nodos en todo el bosque</dt><dd>{{ rf.nodos_totales | entero }}</dd></div>
+      <div><dt>Profundidad media de los árboles</dt><dd>{{ rf.profundidad_media | decimal(1) }}</dd></div>
+      <div><dt>Tiempo de entrenamiento</dt><dd>{{ rf.segundos_entrenamiento | decimal(1) }} s</dd></div>
+      <div><dt>Archivo del modelo</dt><dd>{{ (rf.tamano_modelo_mb | decimal(1)) }} MB · joblib</dd></div>
+    </dl>
+    <h3 class="subtitulo">Importancia de cada variable</h3>
+    <ul class="barras">
+      {% set maximo = rf.importancias[0].importancia %}
+      {% for fila in rf.importancias %}
+        <li><span>{{ cfg.DESCRIPCION_VARIABLES[fila.variable][0] }}</span>
+          <span class="barra-pista"><span class="barra verde" data-pct="{{ (fila.importancia / maximo * 100) | round(1) }}"></span></span>
+          <b>{{ fila.importancia | porcentaje(1) }}</b></li>
+      {% endfor %}
+    </ul>
+    <p class="nota"><a href="{{ url_for('web.resultado', nombre='importancia_variables.csv') }}">Descargar importancias (CSV)</a></p>
+  </article>
+</section>
+{% elif m.datos %}
+{{ ui.pendiente('random_forest', 'El modelo aún no se entrena', 'Entrena el Random Forest para ver sus métricas y usar el predictor.') }}
+{% else %}
+{{ ui.pendiente('datos', 'Primero genera los datos', 'El Random Forest se entrena con los envíos de la Actividad 1.') }}
+{% endif %}
+{% endblock %}

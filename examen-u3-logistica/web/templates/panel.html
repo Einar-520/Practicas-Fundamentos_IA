@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}Panel general{% endblock %}
+{% block encabezado %}Panel general{% endblock %}
+{% block contenido %}
+{% set d = m.get('datos', {}) %}{% set rf = m.get('random_forest', {}) %}
+{% set km = m.get('kmeans', {}) %}{% set red = m.get('cnn', {}) %}{% set ver = m.get('verificacion', {}) %}
+<section class="portada">
+  <div class="portada-texto">
+    <p class="etiqueta-seccion">Examen · Unidad 3</p>
+    <h2>Predice retrasos, segmenta envíos y lee códigos postales escritos a mano.</h2>
+    <p>
+      El sistema reproduce el programa del examen dividido en módulos: genera
+      {{ cfg.TOTAL_ENVIOS | entero }} envíos con la regla del original, entrena un Random Forest
+      y un K-Means con ellos, y entrena una red convolucional con MNIST para leer dígitos.
+    </p>
+  </div>
+  <form class="tarjeta lanzador" data-tarea-form="todo">
+    <h3>Ejecutar las cinco actividades</h3>
+    <div class="campos-linea">
+      <label>Envíos a generar
+        <input type="number" name="envios" min="{{ cfg.MINIMO_ENVIOS }}" max="{{ cfg.MAXIMO_ENVIOS }}" step="1000" value="{{ d.get('total', cfg.TOTAL_ENVIOS) }}" required>
+      </label>
+      <label>Épocas de la CNN
+        <input type="number" name="epocas" min="1" max="20" value="{{ red.get('epocas', cfg.EPOCAS_CNN) }}" required>
+      </label>
+    </div>
+    <button type="submit" class="boton primario ancho">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Ejecutar todo
+    </button>
+    <p class="nota">Con 1,000,000 de envíos el proceso completo tarda varios minutos. Puedes seguir navegando: la bitácora se muestra abajo a la derecha.</p>
+    {% if not torch %}<p class="nota ambar">PyTorch no está instalado: se omitirá la Actividad 4.</p>{% endif %}
+  </form>
+</section>
+
+<section class="kpis seis">
+  {{ ui.kpi("Envíos analizados", d.total | entero if d else "—", "Actividad 1") }}
+  {{ ui.kpi("Envíos con retraso", (d.porcentaje_retrasos | decimal(1)) ~ " %" if d else "—", "proporción en los datos", "ambar") }}
+  {{ ui.kpi("AUC Random Forest", rf.auc | decimal(3) if rf else "—", "capacidad de distinguir", "verde") }}
+  {{ ui.kpi("Silueta K-Means", km.silueta | decimal(3) if km else "—", (km.n_clusters ~ " clusters") if km else "Actividad 3") }}
+  {{ ui.kpi("Exactitud CNN", red.exactitud | porcentaje if red else "—", "10,000 dígitos de prueba", "azul") }}
+  {{ ui.kpi("Validaciones", (ver.correctas ~ " / " ~ ver.total) if ver else "—", "Actividad 5",
+            "verde" if ver and ver.todas_correctas else ("rojo" if ver else "")) }}
+</section>
+
+<section class="bloque">
+  <div class="bloque-titulo">
+    <h2>Flujo del sistema</h2>
+    <p>Cada actividad guarda su modelo y sus resultados; la siguiente parte de ellos.</p>
+  </div>
+  <ol class="flujo">
+    {% set paginas = {"datos": "web.datos", "random_forest": "web.random_forest", "kmeans": "web.kmeans", "cnn": "web.cnn", "verificacion": "web.verificacion"} %}
+    {% set resumen = {
+      "datos": (d.total | entero ~ " envíos · " ~ (d.porcentaje_retrasos | decimal(1)) ~ " % con retraso") if d else "",
+      "random_forest": ("Exactitud " ~ (rf.accuracy | porcentaje) ~ " · F1 " ~ (rf.f1 | decimal(3))) if rf else "",
+      "kmeans": (km.n_clusters ~ " clusters · silueta " ~ (km.silueta | decimal(3))) if km else "",
+      "cnn": ((red.exactitud | porcentaje) ~ " en " ~ red.epocas ~ " épocas") if red else "",
+      "verificacion": (ver.correctas ~ " de " ~ ver.total ~ " comprobaciones correctas") if ver else "",
+    } %}
+    {% for clave, info in estado.items() %}
+    <li class="paso {{ 'listo' if info.completa else 'pendiente' }}{{ ' viejo' if clave in viejas }}">
+      <div class="paso-cabeza">
+        <span class="paso-num">{{ '%02d' % info.numero }}</span>
+        <span class="insignia {{ 'ambar' if clave in viejas else ('verde' if info.completa else 'gris') }}">
+          {{ 'Desactualizada' if clave in viejas else ('Completa' if info.completa else 'Pendiente') }}
+        </span>
+      </div>
+      <h3><a href="{{ url_for(paginas[clave]) }}">{{ info.nombre }}</a></h3>
+      <p class="paso-tipo">{{ info.tipo }}</p>
+      <p class="paso-resumen">{{ resumen[clave] or 'Sin resultados todavía.' }}</p>
+      <div class="paso-pie">
+        <a class="enlace" href="{{ url_for(paginas[clave]) }}">Detalle →</a>
+        {{ ui.boton_tarea(clave, "Ejecutar", "fantasma", clave == "cnn" and not torch) }}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="dos-columnas">
+  <article class="tarjeta">
+    <h2>¿Qué resuelve cada modelo?</h2>
+    <dl class="definiciones">
+      <dt>Random Forest</dt><dd>Estima la probabilidad de que un envío llegue tarde a partir de distancia, peso, tráfico, tiempo de preparación y número de paquetes.</dd>
+      <dt>K-Means</dt><dd>Agrupa los envíos parecidos sin mirar si se retrasaron, para diseñar estrategias por tipo de envío.</dd>
+      <dt>Red convolucional</dt><dd>Reconoce dígitos escritos a mano; en la empresa sirve para leer el código postal de las guías.</dd>
+    </dl>
+  </article>
+  <article class="tarjeta">
+    <h2>Cómo empezar</h2>
+    <ol class="pasos-lista">
+      <li>Pulsa <strong>Ejecutar todo</strong> (o ejecuta cada actividad en orden).</li>
+      <li>Revisa las métricas y gráficas de cada sección del menú.</li>
+      <li>En <a href="{{ url_for('web.random_forest') }}">Random Forest</a> captura un envío y obtén su riesgo de retraso.</li>
+      <li>En <a href="{{ url_for('web.cnn') }}">Red convolucional</a> dibuja un código postal para que la red lo lea.</li>
+      <li>Confirma en <a href="{{ url_for('web.verificacion') }}">Verificación</a> que todo está en orden.</li>
+    </ol>
+  </article>
+</section>
+{% endblock %}

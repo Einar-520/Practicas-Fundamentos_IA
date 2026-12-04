@@ -1,0 +1,9 @@
+# Archivos generados al ejecutar el sistema (se recrean con: python main.py)
+datos/
+modelos/
+resultados/envios_segmentados.csv
+resultados/*.tmp
+
+.venv/
+__pycache__/
+*.py[cod]

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block titulo %}Verificación{% endblock %}
+{% block antetitulo %}Actividad 5 · Control de calidad{% endblock %}
+{% block encabezado %}Verificación general{% endblock %}
+{% block acciones %}{{ ui.sello('verificacion', m, viejas) }}{% if m.datos %}{{ ui.boton_tarea('verificacion', 'Verificar de nuevo' if m.verificacion else 'Verificar') }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set ver = m.get('verificacion') %}
+<section class="intro-actividad">
+  <p>
+    Se conservan los cuatro <code>assert</code> del programa original y se agregan comprobaciones de
+    rangos, reproducibilidad, modelos guardados y métricas mínimas. Cada una se evalúa por separado:
+    si alguna falla, las demás se siguen revisando.
+  </p>
+</section>
+{{ ui.aviso_viejo('verificacion', viejas) }}
+
+{% if ver %}
+<section class="veredicto-general {{ 'correcto' if ver.todas_correctas else 'fallido' }}">
+  <div class="veredicto-icono" aria-hidden="true">
+    {% if ver.todas_correctas %}<svg viewBox="0 0 48 48"><path d="M12 25l8 8 16-18"/></svg>
+    {% else %}<svg viewBox="0 0 48 48"><path d="M15 15l18 18M33 15L15 33"/></svg>{% endif %}
+  </div>
+  <div>
+    <strong>{{ 'Todas las validaciones fueron correctas' if ver.todas_correctas else (ver.total - ver.correctas) ~ ' validación(es) fallaron' }}</strong>
+    <span>{{ ver.correctas }} de {{ ver.total }} comprobaciones · {{ ver.registros | entero }} registros · {{ ver.segundos | decimal(1) }} s</span>
+  </div>
+  <div class="progreso-anillo" data-pct="{{ (ver.correctas / ver.total * 100) | round(0) }}">
+    <span>{{ (ver.correctas / ver.total * 100) | round(0) | int }} %</span>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <ul class="comprobaciones">
+    {% for c in ver.comprobaciones %}
+      <li class="{{ 'ok' if c.ok else 'falla' }}">
+        <span class="marca-ok" aria-label="{{ 'Correcta' if c.ok else 'Falló' }}">{{ '✓' if c.ok else '✕' }}</span>
+        <div>
+          <strong>{{ c.descripcion }}</strong>
+          <small>{{ c.detalle }}</small>
+        </div>
+        {% if c.original %}<span class="insignia azul">Original del examen</span>{% else %}<span class="insignia gris">Agregada</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="tarjeta">
+  <div class="bloque-titulo"><h2>Columnas verificadas</h2><p>Estructura final del conjunto segmentado.</p></div>
+  <p class="etiquetas">{% for c in ver.columnas %}<code>{{ c }}</code>{% endfor %}</p>
+</section>
+{% elif m.datos %}
+{{ ui.pendiente('verificacion', 'Aún no se verifica el sistema', 'Ejecuta la verificación después de entrenar los modelos.') }}
+{% else %}
+{{ ui.pendiente('datos', 'Primero genera los datos', 'La verificación revisa los datos y los modelos de las actividades anteriores.') }}
+{% endif %}
+{% endblock %}
